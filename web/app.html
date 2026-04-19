@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard · Stockware</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:       #07070A;
+    --bg-2:     #0B0B10;
+    --panel:    #0E0E14;
+    --panel-2:  #111118;
+    --ink:      #F6F6F7;
+    --ink-2:    #B4B4BD;
+    --muted:    #6C6C78;
+    --line:     rgba(255,255,255,0.07);
+    --line-2:   rgba(255,255,255,0.12);
+    --line-3:   rgba(255,255,255,0.18);
+    --violet:   #8B5CF6;
+    --violet-s: rgba(139,92,246,0.12);
+    --sky:      #38BDF8;
+    --mint:     #34D399;
+    --mint-s:   rgba(52,211,153,0.1);
+    --amber:    #F59E0B;
+    --amber-s:  rgba(245,158,11,0.1);
+    --err:      #F43F5E;
+    --err-s:    rgba(244,63,94,0.1);
+  }
+  *{ box-sizing:border-box; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; margin:0; padding:0; }
+  html,body{ background:var(--bg); color:var(--ink); font-family:'Geist','Inter',system-ui,sans-serif; font-size:14.5px; }
+  .serif{ font-family:'Instrument Serif',Georgia,serif; }
+  .mono { font-family:'Geist Mono',ui-monospace,monospace; }
+  .display{ font-family:'Space Grotesk',sans-serif; }
+  ::selection{ background:var(--violet); color:#fff; }
+  a{ color:inherit; text-decoration:none; }
+  button{ font-family:inherit; font-size:inherit; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar{ width:10px; height:10px; }
+  ::-webkit-scrollbar-track{ background:var(--bg); }
+  ::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.08); border-radius:999px; border:2px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover{ background:rgba(255,255,255,0.15); }
+
+  /* ── Layout shell ─────────────────────── */
+  .app{ display:grid; grid-template-columns:272px 1fr; min-height:100vh; }
+  aside.sb{
+    background:linear-gradient(180deg, #0B0B10 0%, #07070A 100%);
+    border-right:1px solid var(--line);
+    display:flex; flex-direction:column; position:sticky; top:0; height:100vh;
+  }
+
+  /* Brand */
+  .sb-brand{ padding:22px 22px 20px; display:flex; align-items:center; gap:11px; border-bottom:1px solid var(--line); }
+  .sb-brand .logo{
+    width:34px; height:34px; border-radius:9px; display:flex; align-items:center; justify-content:center;
+    background:#0E0E14; border:1px solid rgba(255,255,255,0.14);
+  }
+  .sb-brand .wm{ font-family:'Space Grotesk',sans-serif; font-size:18px; font-weight:600; letter-spacing:-0.01em; line-height:1; }
+  .sb-brand .env{
+    font-family:'Geist Mono',monospace; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:var(--muted); margin-top:4px;
+  }
+
+  /* Sidebar nav */
+  .sb-nav{ flex:1; padding:18px 14px; overflow:auto; }
+  .sb-sec{
+    font-family:'Geist Mono',monospace; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:var(--muted);
+    padding:16px 12px 8px;
+  }
+  .sb-item{
+    display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:10px;
+    color:var(--ink-2); cursor:pointer; font-size:13.8px; font-weight:500;
+    transition:background .2s, color .2s, transform .2s;
+    user-select:none; position:relative;
+  }
+  .sb-item:hover{ background:rgba(255,255,255,0.04); color:var(--ink); }
+  .sb-item.active{
+    background:linear-gradient(90deg, rgba(139,92,246,0.14), rgba(56,189,248,0.06));
+    color:var(--ink);
+    box-shadow: inset 2px 0 0 #A78BFA;
+  }
+  .sb-item.active .ic{ color:#C4B5FD; }
+  .sb-item .ic{ width:17px; height:17px; color:var(--muted); flex-shrink:0; transition:color .2s; }
+  .sb-item:hover .ic{ color:var(--ink-2); }
+
+  /* Sidebar footer */
+  .sb-foot{ border-top:1px solid var(--line); padding:14px 18px; display:flex; align-items:center; gap:11px; }
+  .sb-foot .av{
+    width:36px; height:36px; border-radius:50%;
+    background:linear-gradient(135deg,#8B5CF6,#38BDF8); color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:14px; flex-shrink:0;
+    box-shadow:0 0 16px rgba(139,92,246,0.35);
+  }
+  .sb-foot .nm{ font-size:13px; font-weight:500; line-height:1.2; color:var(--ink); }
+  .sb-foot .rl{ font-family:'Geist Mono',monospace; font-size:10px; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); margin-top:2px; }
+  .sb-foot button{
+    margin-left:auto; border:1px solid var(--line-2); background:rgba(255,255,255,0.03); color:var(--ink-2);
+    padding:7px 9px; border-radius:9px; cursor:pointer; font-size:11.5px; transition:all .2s;
+    display:inline-flex; align-items:center; gap:4px;
+  }
+  .sb-foot button:hover{ background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.22); color:var(--ink); }
+
+  /* Top bar */
+  main.mn{ display:flex; flex-direction:column; min-width:0; }
+  .top{
+    background:rgba(7,7,10,0.7); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--line); padding:18px 36px;
+    display:flex; align-items:center; justify-content:space-between; gap:18px;
+    position:sticky; top:0; z-index:10;
+  }
+  .crumbs{ font-family:'Geist Mono',monospace; font-size:11px; color:var(--muted); letter-spacing:0.12em; text-transform:uppercase; }
+  .ph-title{
+    font-family:'Space Grotesk',sans-serif; font-size:26px; font-weight:600; letter-spacing:-0.02em; margin-top:6px; line-height:1;
+    background: linear-gradient(180deg,#FFFFFF 0%, #B4B4BD 120%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .ph-sub{ font-size:13px; color:var(--muted); margin-top:4px; }
+  .role-tag{
+    display:inline-flex; align-items:center; gap:8px;
+    background:rgba(255,255,255,0.03); border:1px solid var(--line-2); border-radius:999px; padding:6px 12px 6px 10px;
+    font-family:'Geist Mono',monospace; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--ink-2);
+  }
+  .role-tag .dot{ width:7px; height:7px; border-radius:50%; background:var(--violet); box-shadow:0 0 10px var(--violet); }
+  .role-tag.worker .dot{ background:var(--sky); box-shadow:0 0 10px var(--sky); }
+
+  /* Content */
+  .content{ padding:32px 36px 72px; flex:1; max-width:1400px; width:100%; }
+
+  /* Stat cards */
+  .stats{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:24px; }
+  .stat{
+    background:linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.01));
+    border:1px solid var(--line-2); border-radius:16px; padding:20px 22px;
+    transition:border-color .3s, transform .3s; position:relative; overflow:hidden;
+  }
+  .stat::after{
+    content:""; position:absolute; inset:-1px; border-radius:16px; pointer-events:none;
+    background: radial-gradient(300px circle at var(--x,50%) var(--y,0%), rgba(139,92,246,0.14), transparent 40%);
+    opacity:0; transition:opacity .4s;
+  }
+  .stat:hover{ border-color:var(--line-3); transform:translateY(-2px); }
+  .stat:hover::after{ opacity:1; }
+  .stat .lbl{
+    font-family:'Geist Mono',monospace; font-size:10.5px; letter-spacing:0.18em; text-transform:uppercase; color:var(--muted);
+    display:inline-flex; align-items:center; gap:8px;
+  }
+  .stat .lbl::before{
+    content:""; width:6px; height:6px; border-radius:999px;
+    background:linear-gradient(135deg,var(--violet),var(--sky));
+    box-shadow:0 0 10px rgba(139,92,246,0.7);
+  }
+  .stat .val{
+    font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:44px; line-height:1; margin-top:14px; letter-spacing:-0.03em;
+    background: linear-gradient(180deg,#FFFFFF 0%, #888893 110%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .stat .val .u{ font-size:14px; color:var(--muted); margin-left:4px; font-family:'Geist',sans-serif; vertical-align:middle; font-weight:500; background:none; -webkit-text-fill-color:var(--muted); }
+  .stat .delta{ margin-top:8px; font-size:12px; color:var(--muted); font-family:'Geist Mono',monospace; letter-spacing:0.02em; }
+
+  /* Panel */
+  .panel{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.005));
+    border:1px solid var(--line-2); border-radius:16px; overflow:hidden;
+    box-shadow: 0 30px 60px -40px rgba(0,0,0,0.6);
+  }
+  .panel + .panel{ margin-top:22px; }
+  .panel-hdr{
+    padding:20px 24px; border-bottom:1px solid var(--line);
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+  }
+  .panel-hdr h3{
+    font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:600; letter-spacing:-0.015em;
+    background: linear-gradient(180deg,#FFFFFF 0%, #B4B4BD 120%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .panel-hdr .s{ font-size:12.5px; color:var(--muted); margin-top:4px; }
+
+  /* Search */
+  .srch{
+    display:inline-flex; align-items:center; gap:10px;
+    background:rgba(255,255,255,0.03); border:1px solid var(--line-2); border-radius:10px;
+    padding:8px 14px; min-width:240px; transition:border-color .2s, box-shadow .2s, background .2s;
+  }
+  .srch:focus-within{ border-color:rgba(139,92,246,0.5); background:rgba(255,255,255,0.05); box-shadow:0 0 0 4px rgba(139,92,246,0.08); }
+  .srch input{ border:none; background:transparent; outline:none; font-size:13.5px; font-family:inherit; color:var(--ink); width:100%; }
+  .srch input::placeholder{ color:var(--muted); }
+  .srch svg{ width:15px; height:15px; color:var(--muted); flex-shrink:0; }
+
+  /* Buttons */
+  .btn{
+    display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:10px;
+    font-size:13px; font-weight:500; cursor:pointer; border:none;
+    transition:transform .2s, background .2s, border-color .2s, color .2s, box-shadow .2s;
+    font-family:inherit; white-space:nowrap; letter-spacing:-0.005em;
+  }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; transform:none!important; }
+  .btn-ink{
+    background: linear-gradient(180deg,#fff 0%, #E8E8EC 100%); color:#0A0A0F;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 8px 20px -8px rgba(255,255,255,0.18);
+  }
+  .btn-ink:hover{ transform:translateY(-1px); box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 12px 24px -10px rgba(255,255,255,0.3); }
+  .btn-line{ background:rgba(255,255,255,0.03); border:1px solid var(--line-2); color:var(--ink); }
+  .btn-line:hover{ background:rgba(255,255,255,0.08); border-color:var(--line-3); }
+  .btn-soft{ background:rgba(139,92,246,0.1); color:#C4B5FD; border:1px solid rgba(139,92,246,0.3); }
+  .btn-soft:hover{ background:rgba(139,92,246,0.18); border-color:rgba(139,92,246,0.5); }
+  .btn-danger{ background:rgba(244,63,94,0.08); color:#FDA4AF; border:1px solid rgba(244,63,94,0.3); }
+  .btn-danger:hover{ background:rgba(244,63,94,0.15); border-color:rgba(244,63,94,0.5); }
+  .btn-sm{ padding:5px 10px; font-size:11.5px; border-radius:8px; }
+  .btn svg{ width:13px; height:13px; }
+
+  /* Table */
+  .tbl{ width:100%; border-collapse:collapse; }
+  .tbl thead th{
+    text-align:left; padding:14px 24px;
+    font-family:'Geist Mono',monospace; font-size:10.5px; font-weight:500; letter-spacing:0.18em; text-transform:uppercase;
+    color:var(--muted); border-bottom:1px solid var(--line); background:rgba(255,255,255,0.015);
+  }
+  .tbl tbody td{ padding:15px 24px; border-bottom:1px solid var(--line); font-size:13.5px; vertical-align:middle; color:var(--ink-2); }
+  .tbl tbody tr:last-child td{ border-bottom:none; }
+  .tbl tbody tr{ transition:background .2s; }
+  .tbl tbody tr:hover{ background:rgba(139,92,246,0.04); }
+  .tbl tbody tr:hover td{ color:var(--ink); }
+  .tbl td strong{ color:var(--ink); font-weight:500; }
+  .tbl td.num{ font-variant-numeric:tabular-nums; font-family:'Geist Mono',monospace; font-size:13px; color:var(--ink); }
+  .tbl td.actions{ white-space:nowrap; text-align:right; }
+  .tbl td.actions .btn + .btn{ margin-left:6px; }
+
+  /* Clean product table — reduced noise, icon-only actions, dot-indicator stock */
+  .tbl-clean tbody td{ padding:16px 24px; }
+  .it-name{ color:var(--ink); font-weight:500; font-size:14px; letter-spacing:-0.005em; }
+  .it-sub { color:var(--muted); font-size:12px; margin-top:3px; }
+  .it-sku { font-family:'Geist Mono',monospace; letter-spacing:.04em; }
+  .it-sep { opacity:0.5; margin:0 3px; }
+  .qty-cell{ display:inline-flex; align-items:center; gap:8px; font-family:'Geist Mono',monospace; font-size:13px; }
+  .qty-dot { width:7px; height:7px; border-radius:50%; display:inline-block; }
+  .act-row { display:inline-flex; gap:2px; justify-content:flex-end; }
+  .ic-btn{
+    width:30px; height:30px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center;
+    background:transparent; border:1px solid transparent; color:var(--muted); cursor:pointer;
+    transition:color .15s, background .15s, border-color .15s;
+  }
+  .ic-btn:hover{ color:var(--ink); background:rgba(255,255,255,0.035); border-color:var(--line-2); }
+  .ic-btn[data-act="del-prod"]:hover{ color:#FDA4AF; border-color:rgba(253,164,175,0.25); background:var(--err-s); }
+
+  .pill{
+    display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px;
+    font-family:'Geist Mono',monospace; font-size:11px; letter-spacing:0.04em; border:1px solid;
+  }
+  .pill-ok{ background:var(--mint-s); color:#6EE7B7; border-color:rgba(110,231,183,0.3); }
+  .pill-low{ background:var(--amber-s); color:#FCD34D; border-color:rgba(252,211,77,0.3); }
+  .pill-crit{ background:var(--err-s); color:#FDA4AF; border-color:rgba(253,164,175,0.3); }
+  .pill-mono{ background:rgba(255,255,255,0.03); color:var(--muted); border-color:var(--line-2); }
+  .pill-admin{ background:rgba(139,92,246,0.12); color:#C4B5FD; border-color:rgba(139,92,246,0.3); }
+  .pill-worker{ background:rgba(56,189,248,0.1); color:#7DD3FC; border-color:rgba(56,189,248,0.3); }
+
+  .empty{ padding:60px 22px; text-align:center; color:var(--muted); font-style:italic; font-family:'Instrument Serif',serif; font-size:17px; }
+  .loading{ padding:60px 22px; text-align:center; }
+
+  /* Location cards — stacked list, full-width, click-anywhere */
+  .loc-grid{
+    display:flex; flex-direction:column; gap:14px;
+    padding:20px 22px 24px;
+  }
+  .loc-card{
+    position:relative; width:100%; text-align:left; cursor:pointer;
+    background:#14141C; border:1px solid var(--line-2); border-radius:14px;
+    padding:18px 22px; color:var(--ink); font:inherit;
+    display:flex; align-items:center; gap:18px;
+    transition:border-color .18s, background .18s, transform .18s, box-shadow .18s;
+  }
+  .loc-card:hover{
+    border-color:rgba(139,92,246,0.55);
+    background:#171722;
+    transform:translateY(-1px);
+    box-shadow: 0 8px 24px -14px rgba(139,92,246,0.55);
+  }
+  .loc-card:focus-visible{ outline:none; border-color:rgba(139,92,246,0.7); box-shadow:0 0 0 2px rgba(139,92,246,0.35); }
+  .loc-card:hover .loc-icon{ color:#C4B5FD; border-color:rgba(139,92,246,0.45); background:rgba(139,92,246,0.14); }
+  .loc-card:hover .loc-chev{ color:#C4B5FD; transform:translateX(3px); }
+
+  .loc-icon{
+    flex:none; width:52px; height:52px; border-radius:12px;
+    display:flex; align-items:center; justify-content:center;
+    border:1px solid var(--line-2); background:rgba(255,255,255,0.03); color:var(--ink-2);
+    transition:color .2s, border-color .2s, background .2s;
+  }
+  .loc-body{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:4px; }
+  .loc-head{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .loc-name{ font-family:'Space Grotesk',sans-serif; font-size:18px; font-weight:600; letter-spacing:-0.015em; line-height:1.2; }
+  .loc-badge{
+    display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px;
+    font-family:'Geist Mono',monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase;
+    border:1px solid var(--line-2);
+  }
+  .loc-badge.is-wh{ color:#C4B5FD; background:rgba(139,92,246,0.1);  border-color:rgba(139,92,246,0.28); }
+  .loc-badge.is-st{ color:#7DD3FC; background:rgba(56,189,248,0.08); border-color:rgba(56,189,248,0.28); }
+  .loc-addr{ color:var(--muted); font-size:12.5px; line-height:1.4; }
+
+  .loc-stats{
+    flex:none; display:flex; gap:22px; padding-right:8px;
+    font-family:'Geist Mono',monospace; font-size:11px; color:var(--muted);
+    text-transform:uppercase; letter-spacing:.1em;
+  }
+  .loc-stats > span{ display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+  .loc-stats b{
+    color:var(--ink); font-family:'Space Grotesk',sans-serif; font-weight:600;
+    font-size:20px; letter-spacing:-0.01em; text-transform:none;
+  }
+
+  .loc-chev{
+    flex:none; color:var(--ink-2); transition:color .2s, transform .2s;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  .loc-acts{ position:absolute; top:10px; right:10px; display:flex; gap:4px; opacity:0; transition:opacity .2s; }
+  .loc-card:hover .loc-acts{ opacity:1; }
+  .loc-ic{
+    width:26px; height:26px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center;
+    background:rgba(0,0,0,0.55); border:1px solid var(--line-2); color:var(--ink-2); cursor:pointer;
+    transition:color .15s, border-color .15s, background .15s;
+  }
+  .loc-ic:hover:not(:disabled){ color:var(--ink); border-color:var(--line-3); background:rgba(255,255,255,0.05); }
+  .loc-ic:disabled{ opacity:0.45; cursor:not-allowed; }
+
+  @media (max-width: 640px){
+    .loc-card{ flex-wrap:wrap; gap:14px; padding:16px; }
+    .loc-stats{ width:100%; justify-content:flex-start; padding-right:0; }
+    .loc-chev{ display:none; }
+  }
+
+  /* Location detail view */
+  .loc-detail{ padding:4px 0 0; }
+  .loc-back{
+    display:inline-flex; align-items:center; gap:8px; margin:18px 22px 16px;
+    background:transparent; border:1px solid var(--line-2); color:var(--ink-2);
+    padding:7px 13px 7px 11px; border-radius:8px; cursor:pointer; font:inherit; font-size:12.5px;
+    transition:color .15s, border-color .15s, background .15s;
+  }
+  .loc-back:hover{ color:var(--ink); border-color:var(--line-3); background:rgba(255,255,255,0.03); }
+  .loc-detail-hdr{
+    display:flex; justify-content:space-between; align-items:flex-end; gap:24px; flex-wrap:wrap;
+    padding:0 22px 22px; border-bottom:1px solid var(--line); margin-bottom:4px;
+  }
+  .loc-detail-title{ font-family:'Space Grotesk',sans-serif; font-size:30px; font-weight:600; letter-spacing:-0.02em; margin-top:10px; line-height:1.1; }
+  .loc-detail-addr { color:var(--muted); font-size:13px; margin-top:6px; }
+  .loc-detail-stats{ display:flex; gap:40px; }
+  .loc-detail-stats .n{ font-family:'Space Grotesk',sans-serif; font-size:30px; font-weight:600; letter-spacing:-0.02em; line-height:1; }
+  .loc-detail-stats .l{ font-family:'Geist Mono',monospace; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-top:6px; }
+
+  .spin{ display:inline-block; width:22px; height:22px; border:2px solid var(--line-2); border-top-color:#A78BFA; border-radius:50%; animation:sp 0.7s linear infinite; }
+  @keyframes sp{ to{ transform:rotate(360deg); } }
+
+  /* Modal */
+  .ov{
+    position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(8px);
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none; transition:opacity .3s; z-index:80;
+  }
+  .ov.on{ opacity:1; pointer-events:all; }
+  .modal{
+    background:linear-gradient(180deg,#0E0E14,#0A0A10); border:1px solid var(--line-2); border-radius:20px;
+    width:480px; max-width:94vw; max-height:92vh; overflow:auto;
+    transform:translateY(16px) scale(.98); transition:transform .35s cubic-bezier(.34,1.36,.64,1);
+    box-shadow:0 60px 120px -30px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.02) inset;
+  }
+  .ov.on .modal{ transform:none; }
+  .m-hdr{ padding:24px 26px 16px; display:flex; align-items:start; justify-content:space-between; border-bottom:1px solid var(--line); }
+  .m-hdr h4{
+    font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:600; letter-spacing:-0.02em;
+    background: linear-gradient(180deg,#FFFFFF 0%, #B4B4BD 120%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .m-hdr p{ font-size:12.5px; color:var(--muted); margin-top:5px; }
+  .m-x{
+    width:32px; height:32px; border-radius:8px; border:1px solid var(--line-2); background:rgba(255,255,255,0.03);
+    color:var(--ink-2); cursor:pointer; font-size:18px; line-height:1; transition:all .2s;
+  }
+  .m-x:hover{ background:rgba(255,255,255,0.08); color:var(--ink); border-color:var(--line-3); }
+  .m-body{ padding:24px 26px; }
+  .m-ftr{ padding:16px 26px 24px; display:flex; justify-content:flex-end; gap:10px; }
+
+  .fg{ margin-bottom:18px; }
+  .fg:last-child{ margin-bottom:0; }
+  .fl{
+    display:block; font-family:'Geist Mono',monospace; font-size:10.5px;
+    letter-spacing:0.18em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; font-weight:500;
+  }
+  .fc{
+    width:100%; padding:12px 14px; border:1px solid var(--line-2); border-radius:10px;
+    background:rgba(255,255,255,0.03); color:var(--ink); font-size:14px; font-family:inherit;
+    transition:border-color .2s, box-shadow .2s, background .2s;
+  }
+  .fc::placeholder{ color:var(--muted); }
+  .fc:focus{ outline:none; border-color:rgba(139,92,246,0.5); background:rgba(255,255,255,0.05); box-shadow:0 0 0 4px rgba(139,92,246,0.1); }
+  .fc:disabled{ opacity:0.6; cursor:not-allowed; }
+  select.fc{
+    cursor:pointer;
+    background-image:linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position:calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+    background-size:5px 5px, 5px 5px;
+    background-repeat:no-repeat; appearance:none; padding-right:34px;
+  }
+  select.fc option{ background:#0E0E14; color:var(--ink); }
+  .f-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  /* Toast */
+  .toasts{ position:fixed; top:20px; right:20px; display:flex; flex-direction:column; gap:10px; z-index:200; }
+  .toast{
+    background:linear-gradient(180deg,#0E0E14,#0A0A10); border:1px solid var(--line-2);
+    border-left:3px solid var(--mint);
+    border-radius:12px; padding:13px 18px; display:flex; gap:11px; align-items:center;
+    min-width:280px; max-width:360px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.8);
+    animation:tin .3s cubic-bezier(.34,1.36,.64,1);
+  }
+  .toast.err{ border-left-color:var(--err); }
+  .toast.out{ animation:tout .25s ease forwards; }
+  .t-msg{ font-size:13.5px; color:var(--ink); }
+  .t-ic{ width:18px; height:18px; flex-shrink:0; color:var(--mint); }
+  .toast.err .t-ic{ color:#FDA4AF; }
+  @keyframes tin{ from{ opacity:0; transform:translateX(14px) } to{ opacity:1; transform:none } }
+  @keyframes tout{ to{ opacity:0; transform:translateX(14px) } }
+
+  /* Role guard */
+  body.is-worker .admin-only{ display:none !important; }
+
+  /* Overview welcome card */
+  .welcome{
+    position:relative; overflow:hidden;
+    background:linear-gradient(120deg, rgba(139,92,246,0.08) 0%, rgba(56,189,248,0.05) 100%);
+    border:1px solid var(--line-2); border-radius:20px; padding:32px;
+    display:flex; align-items:center; gap:24px; margin-bottom:22px;
+  }
+  .welcome::before{
+    content:""; position:absolute; inset:-1px; border-radius:20px; pointer-events:none;
+    background:
+      radial-gradient(400px circle at 10% 20%, rgba(139,92,246,0.2), transparent 60%),
+      radial-gradient(400px circle at 90% 80%, rgba(56,189,248,0.16), transparent 60%);
+  }
+  .welcome > *{ position:relative; z-index:2; }
+  .welcome .wt{ flex:1; }
+  .welcome h2{
+    font-family:'Space Grotesk',sans-serif; font-size:34px; font-weight:600; letter-spacing:-0.025em; line-height:1.05;
+    background: linear-gradient(180deg,#FFFFFF 0%, #B4B4BD 120%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .welcome h2 em{
+    font-family:'Instrument Serif',Georgia,serif; font-style:italic; font-weight:400;
+    background: linear-gradient(135deg,#C4B5FD,#60A5FA,#34D399);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .welcome p{ color:var(--ink-2); margin-top:10px; max-width:520px; line-height:1.6; font-size:14.5px; }
+
+  /* Welcome SVG decoration */
+  .wm-svg{ flex-shrink:0; }
+
+  /* Global mesh bg */
+  .bg-mesh{
+    position:fixed; top:0; left:272px; right:0; bottom:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(40% 40% at 80% 20%, rgba(139,92,246,0.10), transparent 60%),
+      radial-gradient(35% 35% at 20% 85%, rgba(56,189,248,0.07), transparent 60%);
+  }
+  main.mn > *{ position:relative; z-index:1; }
+
+  /* mailto link */
+  .email-link{
+    color:#93C5FD;
+    border-bottom:1px dashed rgba(147,197,253,0.3);
+    transition:border-color .2s, color .2s;
+    font-family:'Geist Mono',monospace; font-size:12.5px;
+  }
+  .email-link:hover{ color:#BFDBFE; border-bottom-color:#BFDBFE; }
+
+  @media (max-width:1100px){ .stats{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
+  @media (max-width:860px){
+    .app{ grid-template-columns:1fr; }
+    aside.sb{ position:relative; height:auto; }
+    .sb-nav{ display:none; }
+    .content{ padding:22px 18px 60px; }
+    .top{ padding:14px 18px; }
+    .stats{ grid-template-columns:1fr 1fr; }
+    .bg-mesh{ left:0; }
+    .welcome .wm-svg{ display:none; }
+  }
+  @media (max-width:520px){ .stats{ grid-template-columns:1fr; } }
+
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sb">
+    <a class="sb-brand" href="/">
+      <span class="logo">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E5E7EB" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/><line x1="8" y1="17" x2="15" y2="17"/></svg>
+      </span>
+      <div>
+        <div class="wm">Stockware</div>
+        <div class="env">backoffice · v2</div>
+      </div>
+    </a>
+
+    <nav class="sb-nav" id="nav">
+      <div class="sb-sec">General</div>
+      <div class="sb-item active" data-sec="overview">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/></svg>
+        Overview
+      </div>
+      <div class="sb-item" data-sec="products">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+        Products
+      </div>
+      <div class="sb-item" data-sec="suppliers">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H2v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2zM13 8a4 4 0 1 0-8 0 4 4 0 0 0 8 0zm6-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg>
+        Suppliers
+      </div>
+      <div class="sb-item" data-sec="locations">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-6 9 6v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+        Locations
+      </div>
+      <div class="sb-item" data-sec="inventory">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4M9 5a2 2 0 1 0 6 0v0a2 2 0 0 0-6 0v0zM9 12h6M9 16h6"/></svg>
+        Inventory log
+      </div>
+
+      <div class="sb-sec admin-only">Administration</div>
+      <div class="sb-item admin-only" data-sec="users">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 11c1.66 0 3-1.34 3-3S17.66 5 16 5m-4 6a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-2.67 0-8 1.34-8 4v3h16v-3c0-2.66-5.33-4-8-4z"/></svg>
+        Users
+      </div>
+    </nav>
+
+    <div class="sb-foot">
+      <div class="av" id="avatar">A</div>
+      <div>
+        <div class="nm" id="u-name">—</div>
+        <div class="rl" id="u-role">—</div>
+      </div>
+      <button id="logout" title="Sign out">
+        <svg style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        Sign out
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="mn">
+    <header class="top">
+      <div>
+        <div class="crumbs" id="crumbs">Dashboard</div>
+        <div class="ph-title" id="ph-title">Overview</div>
+        <div class="ph-sub" id="ph-sub">A quiet snapshot of what's on your shelves.</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <div class="role-tag" id="role-tag"><span class="dot"></span><span id="role-lbl">—</span></div>
+      </div>
+    </header>
+
+    <section class="content">
+      <!-- ── OVERVIEW ─────────────────────────────────── -->
+      <div id="sec-overview">
+        <div class="welcome">
+          <div class="wt">
+            <h2>Hello, <em id="hello-name">friend</em>.</h2>
+            <p id="welcome-msg">Here's the shape of the shop today — what's stocked, who supplies it, and every change we quietly wrote down for you.</p>
+          </div>
+          <div class="wm-svg">
+            <svg width="200" height="150" viewBox="0 0 200 150" fill="none">
+              <defs>
+                <linearGradient id="g1" x1="0" x2="1" y1="0" y2="1">
+                  <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.4"/>
+                  <stop offset="1" stop-color="#38BDF8" stop-opacity="0.15"/>
+                </linearGradient>
+                <linearGradient id="g2" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0" stop-color="#F59E0B" stop-opacity="0.35"/>
+                  <stop offset="1" stop-color="#F59E0B" stop-opacity="0.1"/>
+                </linearGradient>
+              </defs>
+              <rect x="24" y="50" width="64" height="76" rx="6" fill="url(#g2)" stroke="rgba(245,158,11,0.5)" stroke-width="1.5"/>
+              <line x1="56" y1="50" x2="56" y2="126" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+              <line x1="24" y1="88" x2="88" y2="88" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+              <rect x="100" y="28" width="76" height="98" rx="6" fill="url(#g1)" stroke="rgba(139,92,246,0.5)" stroke-width="1.5"/>
+              <line x1="100" y1="78" x2="176" y2="78" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+              <rect x="112" y="42" width="52" height="22" rx="3" fill="rgba(52,211,153,0.35)" stroke="rgba(52,211,153,0.5)"/>
+              <rect x="112" y="92" width="22" height="24" rx="3" fill="rgba(245,158,11,0.35)" stroke="rgba(245,158,11,0.5)"/>
+              <rect x="140" y="92" width="24" height="24" rx="3" fill="rgba(244,63,94,0.35)" stroke="rgba(244,63,94,0.5)"/>
+              <path d="M10 126h180" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/>
+              <circle cx="30" cy="18" r="3" fill="#A78BFA"><animate attributeName="opacity" values="0.3;1;0.3" dur="2s" repeatCount="indefinite"/></circle>
+              <circle cx="180" cy="14" r="2" fill="#7DD3FC"><animate attributeName="opacity" values="1;0.3;1" dur="2.4s" repeatCount="indefinite"/></circle>
+            </svg>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="lbl">Products</div>
+            <div class="val" id="st-products">—</div>
+            <div class="delta" id="st-products-d">on shelves</div>
+          </div>
+          <div class="stat">
+            <div class="lbl">Suppliers</div>
+            <div class="val" id="st-suppliers">—</div>
+            <div class="delta" id="st-suppliers-d">partners on file</div>
+          </div>
+          <div class="stat">
+            <div class="lbl">Low stock</div>
+            <div class="val" id="st-low">—<span class="u">items</span></div>
+            <div class="delta">fewer than 20 on the shelf</div>
+          </div>
+          <div class="stat">
+            <div class="lbl">Log entries</div>
+            <div class="val" id="st-log">—</div>
+            <div class="delta">every change, remembered</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hdr">
+            <div>
+              <h3>Recent activity</h3>
+              <p class="s">The last ten changes to the inventory.</p>
+            </div>
+            <button class="btn btn-line" onclick="showSection('inventory')">Open full log
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+          <div id="recent-wrap" class="loading"><span class="spin"></span></div>
+        </div>
+      </div>
+
+      <!-- ── PRODUCTS ─────────────────────────────────── -->
+      <div id="sec-products" class="hidden">
+        <div class="panel">
+          <div class="panel-hdr">
+            <div>
+              <h3>All products</h3>
+              <p class="s" id="prod-sub">What's on your shelves, what it costs, and who sent it.</p>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <div class="srch">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+                <input id="p-search" placeholder="Search by name or id..." />
+              </div>
+              <button class="btn btn-ink admin-only" id="btn-add-product">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                Add product
+              </button>
+            </div>
+          </div>
+          <div id="prod-wrap" class="loading"><span class="spin"></span></div>
+        </div>
+      </div>
+
+      <!-- ── SUPPLIERS ────────────────────────────────── -->
+      <div id="sec-suppliers" class="hidden">
+        <div class="panel">
+          <div class="panel-hdr">
+            <div>
+              <h3>Suppliers</h3>
+              <p class="s">The people you buy from. Keep their numbers close.</p>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <div class="srch">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+                <input id="s-search" placeholder="Search by name or email..." />
+              </div>
+              <button class="btn btn-ink admin-only" id="btn-add-supplier">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                Add supplier
+              </button>
+            </div>
+          </div>
+          <div id="sup-wrap" class="loading"><span class="spin"></span></div>
+        </div>
+      </div>
+
+      <!-- ── LOCATIONS ────────────────────────────────── -->
+      <div id="sec-locations" class="hidden">
+        <div class="panel">
+          <div class="panel-hdr">
+            <div>
+              <h3>Warehouses &amp; stores</h3>
+              <p class="s">Every place your stock lives. Transfers move units between them.</p>
+            </div>
+            <button class="btn btn-ink admin-only" id="btn-add-location">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+              Add location
+            </button>
+          </div>
+          <div id="loc-wrap" class="loading"><span class="spin"></span></div>
+        </div>
+      </div>
+
+      <!-- ── INVENTORY LOG ────────────────────────────── -->
+      <div id="sec-inventory" class="hidden">
+        <div class="panel">
+          <div class="panel-hdr">
+            <div>
+              <h3>Inventory log</h3>
+              <p class="s">A quiet record of every add, edit and restock.</p>
+            </div>
+          </div>
+          <div id="log-wrap" class="loading"><span class="spin"></span></div>
+        </div>
+      </div>
+
+      <!-- ── USERS (admin only) ───────────────────────── -->
+      <div id="sec-users" class="hidden admin-only">
+        <div class="panel">
+          <div class="panel-hdr">
+            <div>
+              <h3>Accounts &amp; access</h3>
+              <p class="s">Admins edit everything. Workers can only adjust stock counts.</p>
+            </div>
+            <button class="btn btn-ink" id="btn-add-user">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+              Add user
+            </button>
+          </div>
+          <div id="u-wrap" class="loading"><span class="spin"></span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="ov" id="ov">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="m-hdr">
+      <div>
+        <h4 id="m-title">Add</h4>
+        <p id="m-sub">Fill in the form below.</p>
+      </div>
+      <button class="m-x" id="m-close" aria-label="Close">×</button>
+    </div>
+    <div class="m-body" id="m-body"></div>
+    <div class="m-ftr">
+      <button class="btn btn-line" id="m-cancel">Cancel</button>
+      <button class="btn btn-ink"  id="m-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+// ─── State ──────────────────────────────────────────────────────────────
+var token = localStorage.getItem('stockware.token');
+var currentUser = null;
+var section = 'overview';
+var cache = { products: [], suppliers: [], inventory: [], users: [], locations: [], stock: [] };
+var activeLocationId = null;  // null = show grid; else show detail
+var modalCtx = null;
+var searchTimer = null;
+
+// Redirect to /login if no token
+if (!token) { window.location.href = '/login'; }
+
+// ─── Utilities ──────────────────────────────────────────────────────────
+function xe(s){
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function headers(){
+  return { 'Content-Type':'application/json', 'Authorization':'Bearer ' + token };
+}
+
+async function api(method, url, body){
+  var res = await fetch(url, {
+    method: method,
+    headers: headers(),
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (res.status === 401) {
+    localStorage.removeItem('stockware.token');
+    localStorage.removeItem('stockware.user');
+    window.location.href = '/login';
+    throw new Error('session expired');
+  }
+  if (!res.ok) {
+    var e = {};
+    try { e = await res.json(); } catch(_) {}
+    throw new Error(e.error || ('HTTP ' + res.status));
+  }
+  return res.json();
+}
+function apiGet(url){ return api('GET', url); }
+
+function toast(msg, kind){
+  var t = document.createElement('div');
+  t.className = 'toast' + (kind === 'err' ? ' err' : '');
+  t.innerHTML = '<svg class="t-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'
+    + (kind === 'err'
+        ? '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>'
+        : '<path d="M20 6L9 17l-5-5"/>')
+    + '</svg><div class="t-msg">' + xe(msg) + '</div>';
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(function(){ t.classList.add('out'); setTimeout(function(){ t.remove(); }, 260); }, 2800);
+}
+
+// Stat card spotlight
+function wireSpotlight(){
+  document.querySelectorAll('.stat').forEach(function(card){
+    card.addEventListener('mousemove', function(e){
+      var r = card.getBoundingClientRect();
+      card.style.setProperty('--x', (e.clientX - r.left) + 'px');
+      card.style.setProperty('--y', (e.clientY - r.top) + 'px');
+    });
+  });
+}
+
+// ─── Boot ───────────────────────────────────────────────────────────────
+async function boot(){
+  try {
+    currentUser = await apiGet('/api/me');
+  } catch (e) {
+    localStorage.removeItem('stockware.token');
+    window.location.href = '/login';
+    return;
+  }
+  localStorage.setItem('stockware.user', JSON.stringify(currentUser));
+
+  document.body.classList.add(currentUser.role === 'admin' ? 'is-admin' : 'is-worker');
+
+  document.getElementById('u-name').textContent  = currentUser.fullName || currentUser.username;
+  document.getElementById('u-role').textContent  = currentUser.role;
+  document.getElementById('avatar').textContent  = (currentUser.fullName || currentUser.username).trim().charAt(0).toUpperCase();
+  document.getElementById('role-lbl').textContent = currentUser.role;
+  document.getElementById('role-tag').classList.toggle('worker', currentUser.role === 'worker');
+  document.getElementById('hello-name').textContent = (currentUser.fullName || currentUser.username).split(' ')[0];
+  if (currentUser.role === 'worker') {
+    document.getElementById('welcome-msg').textContent = 'You have view-only access to the catalog, plus permission to adjust stock counts. Anything you change is written to the log.';
+  }
+
+  wireNav();
+  showSection('overview');
+  await loadAll();
+  renderOverview();
+  wireSpotlight();
+}
+
+function wireNav(){
+  document.querySelectorAll('.sb-item').forEach(function(el){
+    el.addEventListener('click', function(){ showSection(el.dataset.sec); });
+  });
+  document.getElementById('logout').addEventListener('click', doLogout);
+  document.getElementById('m-close' ).addEventListener('click', closeModal);
+  document.getElementById('m-cancel').addEventListener('click', closeModal);
+  document.getElementById('m-save'  ).addEventListener('click', submitModal);
+  document.getElementById('ov').addEventListener('click', function(e){
+    if (e.target === document.getElementById('ov')) closeModal();
+  });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeModal(); });
+
+  document.getElementById('btn-add-product' ).addEventListener('click', function(){ openModal({ type:'product',  mode:'add' }); });
+  document.getElementById('btn-add-supplier').addEventListener('click', function(){ openModal({ type:'supplier', mode:'add' }); });
+  document.getElementById('btn-add-user'    ).addEventListener('click', function(){ openModal({ type:'user',     mode:'add' }); });
+  document.getElementById('btn-add-location').addEventListener('click', function(){ openModal({ type:'location', mode:'add' }); });
+
+  document.getElementById('p-search').addEventListener('input', function(e){ debounceSearch('products', e.target.value); });
+  document.getElementById('s-search').addEventListener('input', function(e){ debounceSearch('suppliers', e.target.value); });
+}
+
+async function doLogout(){
+  try { await fetch('/api/logout', { method:'POST', headers: headers() }); } catch(_){}
+  localStorage.removeItem('stockware.token');
+  localStorage.removeItem('stockware.user');
+  window.location.href = '/login';
+}
+
+// ─── Navigation / sections ──────────────────────────────────────────────
+var PAGE_META = {
+  overview : { crumbs:'Dashboard',            title:'Overview',        sub:'A quiet snapshot of what\u2019s on your shelves.' },
+  products : { crumbs:'Dashboard · Products', title:'Products',        sub:'Everything on the shelves right now.' },
+  suppliers: { crumbs:'Dashboard · Suppliers',title:'Suppliers',       sub:'Who you buy from, in one calm list.' },
+  locations: { crumbs:'Dashboard · Locations',title:'Locations',       sub:'Warehouses and stores that hold your stock.' },
+  inventory: { crumbs:'Dashboard · Log',      title:'Inventory log',   sub:'A record of every add, edit, restock and transfer.' },
+  users    : { crumbs:'Dashboard · Accounts', title:'Accounts',        sub:'Admin-only control over who can sign in.' }
+};
+
+function showSection(sec){
+  if (sec === 'users' && currentUser && currentUser.role !== 'admin') { sec = 'overview'; }
+  if (sec !== 'locations') activeLocationId = null;
+  section = sec;
+  document.querySelectorAll('.sb-item').forEach(function(el){ el.classList.toggle('active', el.dataset.sec === sec); });
+  ['overview','products','suppliers','locations','inventory','users'].forEach(function(s){
+    document.getElementById('sec-' + s).classList.toggle('hidden', s !== sec);
+  });
+  var m = PAGE_META[sec];
+  document.getElementById('crumbs'  ).textContent = m.crumbs;
+  document.getElementById('ph-title').textContent = m.title;
+  document.getElementById('ph-sub'  ).textContent = m.sub;
+
+  if (sec === 'products')  renderProducts();
+  if (sec === 'suppliers') renderSuppliers();
+  if (sec === 'locations') renderLocations();
+  if (sec === 'inventory') renderInventory();
+  if (sec === 'users')     loadUsers();
+  if (sec === 'overview')  renderOverview();
+}
+
+// ─── Loaders ────────────────────────────────────────────────────────────
+async function loadAll(){
+  try {
+    var results = await Promise.all([
+      apiGet('/api/products'),
+      apiGet('/api/suppliers'),
+      apiGet('/api/inventory'),
+      apiGet('/api/locations'),
+      apiGet('/api/stock')
+    ]);
+    cache.products  = results[0];
+    cache.suppliers = results[1];
+    cache.inventory = results[2];
+    cache.locations = results[3];
+    cache.stock     = results[4];
+  } catch (e) {
+    toast('Could not load data: ' + e.message, 'err');
+  }
+}
+
+function stockFor(productId, locationId){
+  for (var i = 0; i < cache.stock.length; i++) {
+    var s = cache.stock[i];
+    if (s.productId === productId && s.locationId === locationId) return s.quantity;
+  }
+  return 0;
+}
+
+function locationName(id){
+  var l = cache.locations.find(function(x){ return x.id === id; });
+  return l ? l.name : ('Location #' + id);
+}
+
+async function loadUsers(){
+  if (currentUser.role !== 'admin') return;
+  document.getElementById('u-wrap').innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  try {
+    cache.users = await apiGet('/api/users');
+    renderUsers();
+  } catch (e) {
+    document.getElementById('u-wrap').innerHTML = '<div class="empty">Could not load users: ' + xe(e.message) + '</div>';
+  }
+}
+
+// ─── Rendering: overview ────────────────────────────────────────────────
+function renderOverview(){
+  var p = cache.products, s = cache.suppliers, i = cache.inventory;
+  document.getElementById('st-products').textContent  = p.length;
+  document.getElementById('st-suppliers').textContent = s.length;
+  document.getElementById('st-log').textContent       = i.length;
+  var low = p.filter(function(x){ return (x.totalQuantity || 0) < 20; }).length;
+  document.getElementById('st-low').innerHTML = low + '<span class="u">items</span>';
+
+  var recent = i.slice(0, 10);
+  var wrap = document.getElementById('recent-wrap');
+  if (!recent.length) { wrap.className=''; wrap.innerHTML = '<div class="empty">No activity yet.</div>'; return; }
+  wrap.className = '';
+  wrap.innerHTML = '<table class="tbl">'
+    + '<thead><tr><th>Entry</th><th>Product</th><th>Location</th><th>Δ</th><th>When</th></tr></thead><tbody>'
+    + recent.map(function(e){
+        var prod = p.find(function(x){ return x.id === e.productId; });
+        var name = e.productName || (prod ? prod.name : ('product #' + e.productId));
+        var loc  = e.locationName || (e.locationId != null ? locationName(e.locationId) : '—');
+        var d    = e.delta;
+        var dCell = d == null ? '—'
+                  : '<span class="pill ' + (d > 0 ? 'pill-ok' : d < 0 ? 'pill-crit' : 'pill-mono') + '">'
+                    + (d > 0 ? '+' : '') + d + '</span>';
+        return '<tr><td><span class="pill pill-mono">#' + e.inventoryId + '</span></td>'
+             + '<td>' + xe(name) + '</td>'
+             + '<td style="color:var(--ink-2)">' + xe(loc) + '</td>'
+             + '<td>' + dCell + '</td>'
+             + '<td style="color:var(--muted); font-family:\'Geist Mono\',monospace; font-size:12.5px">' + xe(e.lastUpdated) + '</td></tr>';
+      }).join('')
+    + '</tbody></table>';
+}
+
+// ─── Rendering: products ────────────────────────────────────────────────
+function renderProducts(data){
+  if (!data) data = cache.products;
+  var wrap = document.getElementById('prod-wrap');
+  if (!data.length) { wrap.className=''; wrap.innerHTML = '<div class="empty">No products yet. ' + (currentUser.role === 'admin' ? 'Click "Add product" to get started.' : '') + '</div>'; return; }
+  wrap.className = '';
+
+  var supMap = {};
+  cache.suppliers.forEach(function(s){ supMap[s.id] = s.name; });
+  var isAdmin = currentUser.role === 'admin';
+
+  wrap.innerHTML = '<table class="tbl tbl-clean">'
+    + '<thead><tr>'
+    +   '<th>Item</th>'
+    +   '<th class="num">Price</th>'
+    +   '<th class="num">Stock</th>'
+    +   '<th class="actions" aria-label="Actions"></th>'
+    + '</tr></thead><tbody>'
+    + data.map(function(p){
+        var qty  = p.totalQuantity || 0;
+        var crit = qty < 5, low = qty < 20 && !crit;
+        var dotColor = crit ? 'var(--err)' : (low ? 'var(--amber)' : 'var(--mint)');
+        var dotLbl   = crit ? 'Critical'   : (low ? 'Low'          : 'In stock');
+        var sup      = xe(supMap[p.supplierId] || ('Supplier #' + p.supplierId));
+
+        var actions = '';
+        actions += iconBtn('adjust-qty', p.id, p.name, 'Adjust stock',
+          '<path d="M12 5v14M5 12h14"/>');
+        if (isAdmin) {
+          actions += iconBtn('transfer', p.id, p.name, 'Transfer',
+            '<path d="M7 7h14M7 7l3-3M7 7l3 3"/><path d="M17 17H3M17 17l-3 3M17 17l-3-3"/>');
+          actions += iconBtn('edit-prod',  p.id, p.name, 'Edit',
+            '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/>');
+          actions += iconBtn('del-prod',  p.id, p.name, 'Delete',
+            '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>');
+        }
+
+        return '<tr>'
+          +   '<td>'
+          +     '<div class="it-name">' + xe(p.name) + '</div>'
+          +     '<div class="it-sub"><span class="it-sku">#' + p.id + '</span> <span class="it-sep">·</span> ' + sup + '</div>'
+          +   '</td>'
+          +   '<td class="num">&#8377;' + Number(p.price).toFixed(2) + '</td>'
+          +   '<td class="num">'
+          +     '<span class="qty-cell">'
+          +       '<span class="qty-dot" style="background:' + dotColor + '" title="' + dotLbl + '"></span>'
+          +       qty
+          +     '</span>'
+          +   '</td>'
+          +   '<td class="actions"><div class="act-row">' + actions + '</div></td>'
+          + '</tr>';
+      }).join('')
+    + '</tbody></table>';
+
+  wrap.querySelectorAll('[data-act]').forEach(function(b){ b.addEventListener('click', onProductAction); });
+}
+
+function iconBtn(act, id, name, label, paths){
+  return '<button class="ic-btn" data-act="' + act + '" data-id="' + id + '" data-name="' + xe(name) + '" title="' + label + '" aria-label="' + label + '">'
+    + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>'
+    + '</button>';
+}
+
+function onProductAction(e){
+  var b = e.currentTarget;
+  var id = parseInt(b.dataset.id, 10);
+  if (b.dataset.act === 'edit-prod')   { openModal({ type:'product', mode:'edit', item: cache.products.find(function(x){return x.id===id;}) }); return; }
+  if (b.dataset.act === 'del-prod')    { deleteProduct(id, b.dataset.name); return; }
+  if (b.dataset.act === 'adjust-qty')  { openModal({ type:'qty',      mode:'adjust',   item:{ id:id, name:b.dataset.name } }); return; }
+  if (b.dataset.act === 'transfer')    { openModal({ type:'transfer', mode:'transfer', item:{ id:id, name:b.dataset.name } }); return; }
+}
+
+async function deleteProduct(id, name){
+  if (!confirm('Delete "' + name + '"? The history stays, but the product is gone.')) return;
+  try {
+    await api('DELETE', '/api/products?id=' + id);
+    toast('Product deleted.');
+    await loadAll(); renderProducts(); renderOverview();
+  } catch (e) { toast('Delete failed: ' + e.message, 'err'); }
+}
+
+// ─── Rendering: suppliers ───────────────────────────────────────────────
+function renderSuppliers(data){
+  if (!data) data = cache.suppliers;
+  var wrap = document.getElementById('sup-wrap');
+  if (!data.length) { wrap.className=''; wrap.innerHTML = '<div class="empty">No suppliers yet.</div>'; return; }
+  wrap.className = '';
+
+  var adminHead = currentUser.role === 'admin' ? '<th class="actions" style="text-align:right">Actions</th>' : '';
+  wrap.innerHTML = '<table class="tbl">'
+    + '<thead><tr><th>ID</th><th>Name</th><th>Contact</th><th>Email</th>' + adminHead + '</tr></thead>'
+    + '<tbody>' + data.map(function(s){
+        var acts = currentUser.role === 'admin'
+          ? '<td class="actions">'
+            + '<button class="btn btn-line btn-sm" data-act="edit-sup" data-id="' + s.id + '">Edit</button>'
+            + '<button class="btn btn-danger btn-sm" data-act="del-sup" data-id="' + s.id + '" data-name="' + xe(s.name) + '">Delete</button>'
+            + '</td>'
+          : '';
+        return '<tr>'
+          + '<td><span class="pill pill-mono">#' + s.id + '</span></td>'
+          + '<td><strong>' + xe(s.name) + '</strong></td>'
+          + '<td style="font-family:\'Geist Mono\',monospace; font-size:12.5px">' + xe(s.contact) + '</td>'
+          + '<td><a href="mailto:' + xe(s.email) + '" class="email-link">' + xe(s.email) + '</a></td>'
+          + acts
+          + '</tr>';
+      }).join('') + '</tbody></table>';
+  wrap.querySelectorAll('[data-act]').forEach(function(b){ b.addEventListener('click', onSupplierAction); });
+}
+
+function onSupplierAction(e){
+  var b = e.currentTarget, id = parseInt(b.dataset.id, 10);
+  if (b.dataset.act === 'edit-sup') { openModal({ type:'supplier', mode:'edit', item: cache.suppliers.find(function(x){return x.id===id;}) }); return; }
+  if (b.dataset.act === 'del-sup')  { deleteSupplier(id, b.dataset.name); return; }
+}
+
+async function deleteSupplier(id, name){
+  if (!confirm('Delete supplier "' + name + '"? Products they supplied will have "no supplier".')) return;
+  try {
+    await api('DELETE', '/api/suppliers?id=' + id);
+    toast('Supplier deleted.');
+    await loadAll(); renderSuppliers(); renderOverview();
+  } catch (e) { toast('Delete failed: ' + e.message, 'err'); }
+}
+
+// ─── Rendering: locations ───────────────────────────────────────────────
+function renderLocations(){
+  var wrap = document.getElementById('loc-wrap');
+  if (!cache.locations.length) { wrap.className=''; wrap.innerHTML = '<div class="empty">No locations yet.</div>'; return; }
+  wrap.className = '';
+
+  if (activeLocationId) { renderLocationDetail(wrap); return; }
+
+  // Aggregate total stock + distinct SKU count per location
+  var totals = {}, skus = {};
+  cache.stock.forEach(function(s){
+    totals[s.locationId] = (totals[s.locationId] || 0) + s.quantity;
+    if (s.quantity > 0) { skus[s.locationId] = (skus[s.locationId] || 0) + 1; }
+  });
+
+  var isAdmin = currentUser.role === 'admin';
+
+  wrap.innerHTML = '<div class="loc-grid">'
+    + cache.locations.map(function(l){
+        var isWh  = l.type === 'warehouse';
+        var total = totals[l.id] || 0;
+        var sku   = skus  [l.id] || 0;
+        var acts  = '';
+        if (isAdmin) {
+          var delBtn = l.id === 1
+            ? '<button class="loc-ic" disabled title="Default warehouse is protected" aria-label="locked"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>'
+            : '<button class="loc-ic" data-act="del-loc" data-id="' + l.id + '" data-name="' + xe(l.name) + '" title="Delete" aria-label="delete"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/></svg></button>';
+          acts = '<div class="loc-acts">'
+               + '<button class="loc-ic" data-act="edit-loc" data-id="' + l.id + '" title="Edit" aria-label="edit"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg></button>'
+               + delBtn + '</div>';
+        }
+        var icon = isWh
+          ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg>'
+          : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5"/><path d="M5 9v11h14V9"/><path d="M10 20v-5h4v5"/></svg>';
+        return '<div class="loc-card" role="button" tabindex="0" data-loc-id="' + l.id + '" aria-label="View items at ' + xe(l.name) + '">'
+          +   acts
+          +   '<span class="loc-icon">' + icon + '</span>'
+          +   '<div class="loc-body">'
+          +     '<div class="loc-head">'
+          +       '<span class="loc-name">' + xe(l.name) + '</span>'
+          +       '<span class="loc-badge ' + (isWh ? 'is-wh' : 'is-st') + '">' + (isWh ? 'Warehouse' : 'Store') + '</span>'
+          +     '</div>'
+          +     '<div class="loc-addr">' + xe(l.address || 'No address on file') + '</div>'
+          +   '</div>'
+          +   '<div class="loc-stats">'
+          +     '<span><b>' + total + '</b>units</span>'
+          +     '<span><b>' + sku   + '</b>SKUs</span>'
+          +   '</div>'
+          +   '<span class="loc-chev" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></span>'
+          + '</div>';
+      }).join('')
+    + '</div>';
+
+  wrap.querySelectorAll('.loc-card').forEach(function(card){
+    var open = function(){ activeLocationId = parseInt(card.dataset.locId, 10); renderLocations(); };
+    card.addEventListener('click', function(e){
+      if (e.target.closest('[data-act]')) return;
+      open();
+    });
+    card.addEventListener('keydown', function(e){
+      if (e.target.closest('[data-act]')) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+    });
+  });
+  wrap.querySelectorAll('[data-act]').forEach(function(b){
+    b.addEventListener('click', function(e){ e.stopPropagation(); onLocationAction(e); });
+  });
+}
+
+function renderLocationDetail(wrap){
+  var loc = cache.locations.find(function(x){ return x.id === activeLocationId; });
+  if (!loc) { activeLocationId = null; renderLocations(); return; }
+  var isAdmin = currentUser.role === 'admin';
+  var isWh    = loc.type === 'warehouse';
+
+  var rows = cache.stock.filter(function(s){ return s.locationId === loc.id; });
+  rows.sort(function(a,b){ return b.quantity - a.quantity; });
+  var total = rows.reduce(function(a,s){ return a + s.quantity; }, 0);
+  var skuN  = rows.filter(function(s){ return s.quantity > 0; }).length;
+
+  var itemsHtml = rows.length
+    ? '<table class="tbl tbl-clean"><thead><tr>'
+      + '<th>Item</th><th class="num">Qty</th>'
+      + (isAdmin ? '<th class="actions" aria-label="Actions"></th>' : '')
+      + '</tr></thead><tbody>'
+      + rows.map(function(s){
+          var p = cache.products.find(function(x){ return x.id === s.productId; });
+          var name = p ? p.name : (s.productName || ('Product #' + s.productId));
+          var qty  = s.quantity;
+          var crit = qty < 5, low = qty < 20 && !crit;
+          var dot  = crit ? 'var(--err)' : (low ? 'var(--amber)' : 'var(--mint)');
+          var act  = isAdmin
+            ? ('<td class="actions"><div class="act-row">'
+                + iconBtn('adjust-qty', s.productId, name, 'Adjust stock', '<path d="M12 5v14M5 12h14"/>')
+                + iconBtn('transfer',   s.productId, name, 'Transfer',     '<path d="M7 7h14M7 7l3-3M7 7l3 3"/><path d="M17 17H3M17 17l-3 3M17 17l-3-3"/>')
+              + '</div></td>')
+            : '';
+          return '<tr>'
+            +   '<td><div class="it-name">' + xe(name) + '</div><div class="it-sub"><span class="it-sku">#' + s.productId + '</span></div></td>'
+            +   '<td class="num"><span class="qty-cell"><span class="qty-dot" style="background:' + dot + '"></span>' + qty + '</span></td>'
+            +   act
+            + '</tr>';
+        }).join('')
+      + '</tbody></table>'
+    : '<div class="empty">No stock at this location yet.' + (isAdmin ? ' Add some from the Products tab.' : '') + '</div>';
+
+  wrap.innerHTML = '<div class="loc-detail">'
+    + '<button class="loc-back" id="loc-back">'
+    +   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>'
+    +   'All locations'
+    + '</button>'
+    + '<div class="loc-detail-hdr">'
+    +   '<div>'
+    +     '<span class="loc-badge ' + (isWh ? 'is-wh' : 'is-st') + '">' + (isWh ? 'Warehouse' : 'Store') + '</span>'
+    +     '<h2 class="loc-detail-title">' + xe(loc.name) + '</h2>'
+    +     '<div class="loc-detail-addr">' + xe(loc.address || 'No address on file') + '</div>'
+    +   '</div>'
+    +   '<div class="loc-detail-stats">'
+    +     '<div><div class="n">' + total + '</div><div class="l">units on hand</div></div>'
+    +     '<div><div class="n">' + skuN  + '</div><div class="l">SKUs stocked</div></div>'
+    +   '</div>'
+    + '</div>'
+    + itemsHtml
+    + '</div>';
+
+  document.getElementById('loc-back').addEventListener('click', function(){
+    activeLocationId = null; renderLocations();
+  });
+  wrap.querySelectorAll('[data-act]').forEach(function(b){ b.addEventListener('click', onProductAction); });
+}
+
+function onLocationAction(e){
+  var b = e.currentTarget, id = parseInt(b.dataset.id, 10);
+  if (b.dataset.act === 'edit-loc') { openModal({ type:'location', mode:'edit', item: cache.locations.find(function(x){return x.id===id;}) }); return; }
+  if (b.dataset.act === 'del-loc')  { deleteLocation(id, b.dataset.name); return; }
+}
+
+async function deleteLocation(id, name){
+  if (!confirm('Delete location "' + name + '"? Stock held there is removed too.')) return;
+  try {
+    await api('DELETE', '/api/locations?id=' + id);
+    toast('Location deleted.');
+    await loadAll(); renderLocations(); renderProducts(); renderOverview();
+  } catch (e) { toast('Delete failed: ' + e.message, 'err'); }
+}
+
+// ─── Rendering: inventory log ───────────────────────────────────────────
+function renderInventory(){
+  var wrap = document.getElementById('log-wrap');
+  if (!cache.inventory.length) { wrap.className=''; wrap.innerHTML = '<div class="empty">No log entries yet.</div>'; return; }
+  wrap.className = '';
+  var prodMap = {};
+  cache.products.forEach(function(p){ prodMap[p.id] = p.name; });
+  wrap.innerHTML = '<table class="tbl"><thead><tr>'
+      + '<th>Entry</th><th>Product</th><th>Location</th><th>Δ</th><th>When</th>'
+      + '</tr></thead><tbody>'
+    + cache.inventory.map(function(e){
+        var name = e.productName || prodMap[e.productId] || ('product #' + e.productId);
+        var loc  = e.locationName || (e.locationId != null ? locationName(e.locationId) : '—');
+        var d    = e.delta;
+        var dCell = d == null ? '<span style="color:var(--muted)">—</span>'
+                  : '<span class="pill ' + (d > 0 ? 'pill-ok' : d < 0 ? 'pill-crit' : 'pill-mono') + '">'
+                    + (d > 0 ? '+' : '') + d + '</span>';
+        return '<tr>'
+          + '<td><span class="pill pill-mono">#' + e.inventoryId + '</span></td>'
+          + '<td>' + xe(name) + '</td>'
+          + '<td style="color:var(--ink-2)">' + xe(loc) + '</td>'
+          + '<td>' + dCell + '</td>'
+          + '<td style="color:var(--muted); font-family:\'Geist Mono\',monospace; font-size:12.5px">' + xe(e.lastUpdated) + '</td>'
+          + '</tr>';
+      }).join('') + '</tbody></table>';
+}
+
+// ─── Rendering: users ───────────────────────────────────────────────────
+function renderUsers(){
+  var wrap = document.getElementById('u-wrap');
+  if (!cache.users.length) { wrap.className=''; wrap.innerHTML = '<div class="empty">No users.</div>'; return; }
+  wrap.className = '';
+  wrap.innerHTML = '<table class="tbl"><thead><tr>'
+    + '<th>ID</th><th>Username</th><th>Full name</th><th>Role</th><th class="actions" style="text-align:right">Actions</th>'
+    + '</tr></thead><tbody>'
+    + cache.users.map(function(u){
+        var isMe = u.id === currentUser.id;
+        return '<tr>'
+          + '<td><span class="pill pill-mono">#' + u.id + '</span></td>'
+          + '<td><strong>' + xe(u.username) + '</strong>' + (isMe ? ' <span class="pill pill-admin" style="margin-left:6px">you</span>' : '') + '</td>'
+          + '<td>' + xe(u.fullName) + '</td>'
+          + '<td><span class="pill ' + (u.role === 'admin' ? 'pill-admin' : 'pill-worker') + '">' + xe(u.role) + '</span></td>'
+          + '<td class="actions">'
+            + '<button class="btn btn-line btn-sm" data-act="edit-user" data-id="' + u.id + '">Edit</button>'
+            + '<button class="btn btn-soft btn-sm" data-act="pw-user"   data-id="' + u.id + '">Password</button>'
+            + (isMe ? '' : '<button class="btn btn-danger btn-sm" data-act="del-user" data-id="' + u.id + '" data-name="' + xe(u.username) + '">Delete</button>')
+          + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  wrap.querySelectorAll('[data-act]').forEach(function(b){ b.addEventListener('click', onUserAction); });
+}
+
+function onUserAction(e){
+  var b = e.currentTarget, id = parseInt(b.dataset.id, 10);
+  if (b.dataset.act === 'edit-user') { openModal({ type:'user', mode:'edit', item: cache.users.find(function(x){return x.id===id;}) }); return; }
+  if (b.dataset.act === 'pw-user')   { openModal({ type:'user', mode:'pw',   item: cache.users.find(function(x){return x.id===id;}) }); return; }
+  if (b.dataset.act === 'del-user')  { deleteUser(id, b.dataset.name); return; }
+}
+
+async function deleteUser(id, name){
+  if (!confirm('Delete user "' + name + '"? They will be signed out.')) return;
+  try {
+    await api('DELETE', '/api/users?id=' + id);
+    toast('User deleted.'); await loadUsers();
+  } catch (e) { toast('Delete failed: ' + e.message, 'err'); }
+}
+
+// ─── Search (products / suppliers) ──────────────────────────────────────
+function debounceSearch(kind, q){
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(async function(){
+    if (kind === 'products') {
+      var url = q.trim() ? '/api/products/search?q=' + encodeURIComponent(q) : '/api/products';
+      try { var data = await apiGet(url); renderProducts(data); } catch(e){ toast('Search failed', 'err'); }
+    } else {
+      var lq = q.trim().toLowerCase();
+      var data = !lq ? cache.suppliers
+        : cache.suppliers.filter(function(s){ return s.name.toLowerCase().indexOf(lq) >= 0 || (s.email||'').toLowerCase().indexOf(lq) >= 0 || String(s.id) === q.trim(); });
+      renderSuppliers(data);
+    }
+  }, 260);
+}
+
+// ─── Modal ──────────────────────────────────────────────────────────────
+function openModal(ctx){
+  modalCtx = ctx;
+  var titles = {
+    product:  { add:'Add a product',  edit:'Edit product' },
+    supplier: { add:'Add a supplier', edit:'Edit supplier' },
+    qty:      { adjust:'Adjust stock' },
+    transfer: { transfer:'Transfer stock' },
+    location: { add:'Add a location', edit:'Edit location' },
+    user:     { add:'Add a user', edit:'Edit user', pw:'Change password' }
+  };
+  var subs = {
+    product:  { add:'Name it, price it, choose where its first units land.', edit:'Update the product\u2019s details.' },
+    supplier: { add:'Keep their number close.',            edit:'Update the supplier\u2019s details.' },
+    qty:      { adjust:'Set the new count at a location.' },
+    transfer: { transfer:'Move stock from one place to another. Fully audited.' },
+    location: { add:'Register a warehouse or store.', edit:'Update the location\u2019s details.' },
+    user:     { add:'Create a login for a teammate.', edit:'Change the role or full name.', pw:'Set a new password for this user.' }
+  };
+  document.getElementById('m-title').textContent = titles[ctx.type][ctx.mode];
+  document.getElementById('m-sub'  ).textContent = subs  [ctx.type][ctx.mode];
+  document.getElementById('m-body' ).innerHTML   = renderForm(ctx);
+  document.getElementById('ov').classList.add('on');
+  setTimeout(function(){ var f = document.querySelector('#m-body input, #m-body select'); if (f) f.focus(); }, 160);
+}
+
+function closeModal(){
+  document.getElementById('ov').classList.remove('on');
+  modalCtx = null;
+}
+
+function renderForm(ctx){
+  if (ctx.type === 'product') {
+    var p = ctx.item || { name:'', price:'', supplierId:'' };
+    var supOpts = cache.suppliers.map(function(s){
+      return '<option value="' + s.id + '"' + (p.supplierId === s.id ? ' selected' : '') + '>#' + s.id + ' · ' + xe(s.name) + '</option>';
+    }).join('');
+    var initialRow = '';
+    if (ctx.mode === 'add') {
+      var preferLoc = activeLocationId || 1;
+      var locOpts = cache.locations.map(function(l){
+        return '<option value="' + l.id + '"' + (l.id === preferLoc ? ' selected' : '') + '>' + xe(l.name) + ' · ' + xe(l.type) + '</option>';
+      }).join('');
+      initialRow = '<div class="f-row">'
+        + '<div class="fg"><label class="fl">Initial location</label><select id="f-initloc" class="fc">' + locOpts + '</select></div>'
+        + '<div class="fg"><label class="fl">Initial quantity</label><input id="f-initqty" class="fc" type="number" min="0" value="0" placeholder="0"></div>'
+        + '</div>';
+    }
+    return '<div class="fg"><label class="fl">Name</label>'
+      + '<input id="f-name" class="fc" placeholder="e.g. Wireless Mouse" value="' + xe(p.name) + '"></div>'
+      + '<div class="fg"><label class="fl">Price (₹)</label><input id="f-price" class="fc" type="number" min="0" step="0.01" value="' + (p.price === '' ? '' : p.price) + '" placeholder="0.00"></div>'
+      + '<div class="fg"><label class="fl">Supplier</label>'
+      + '<select id="f-sup" class="fc"><option value="">— Select —</option>' + supOpts + '</select></div>'
+      + initialRow;
+  }
+  if (ctx.type === 'supplier') {
+    var s = ctx.item || { name:'', contact:'', email:'' };
+    return '<div class="fg"><label class="fl">Name</label><input id="f-name" class="fc" placeholder="e.g. TechSource India" value="' + xe(s.name) + '"></div>'
+      + '<div class="fg"><label class="fl">Contact</label><input id="f-contact" class="fc" placeholder="Phone / WhatsApp" value="' + xe(s.contact) + '"></div>'
+      + '<div class="fg"><label class="fl">Email</label><input id="f-email" class="fc" type="email" placeholder="hello@supplier.com" value="' + xe(s.email) + '"></div>';
+  }
+  if (ctx.type === 'location') {
+    var l = ctx.item || { name:'', type:'store', address:'' };
+    return '<div class="fg"><label class="fl">Name</label><input id="f-name" class="fc" placeholder="e.g. Downtown Store" value="' + xe(l.name) + '"></div>'
+      + '<div class="fg"><label class="fl">Type</label><select id="f-type" class="fc">'
+      +   '<option value="warehouse"' + (l.type === 'warehouse' ? ' selected' : '') + '>Warehouse</option>'
+      +   '<option value="store"'    + (l.type === 'store'    ? ' selected' : '') + '>Store</option>'
+      + '</select></div>'
+      + '<div class="fg"><label class="fl">Address</label><input id="f-address" class="fc" placeholder="Street, area, city" value="' + xe(l.address || '') + '"></div>';
+  }
+  if (ctx.type === 'qty') {
+    var q = ctx.item;
+    var perLoc = cache.stock.filter(function(s){ return s.productId === q.id; });
+    var locSelOpts = cache.locations.map(function(l){
+      var cur = stockFor(q.id, l.id);
+      var sel = (activeLocationId && l.id === activeLocationId) ? ' selected' : '';
+      return '<option value="' + l.id + '"' + sel + ' data-current="' + cur + '">' + xe(l.name) + ' (currently ' + cur + ')</option>';
+    }).join('');
+    var summary = perLoc.length
+      ? perLoc.map(function(s){ return '<span class="pill pill-mono" style="margin-right:6px">' + xe(s.locationName) + ' · ' + s.quantity + '</span>'; }).join('')
+      : '<span style="color:var(--muted)">Not stocked anywhere yet.</span>';
+    return '<div class="fg"><div style="background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.25); border-radius:12px; padding:14px 16px; margin-bottom:8px;">'
+      + '<div style="font-family:\'Geist Mono\',monospace; font-size:10.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted);">Adjusting stock for</div>'
+      + '<div style="font-family:\'Space Grotesk\',sans-serif; font-weight:600; font-size:22px; margin-top:6px; letter-spacing:-0.02em; color:var(--ink)">' + xe(q.name) + '</div>'
+      + '<div style="font-size:12.5px; color:var(--ink-2); margin-top:8px; line-height:1.9">' + summary + '</div>'
+      + '</div></div>'
+      + '<div class="fg"><label class="fl">Location</label><select id="f-loc" class="fc">' + locSelOpts + '</select></div>'
+      + '<div class="fg"><label class="fl">New quantity at this location</label><input id="f-qty" class="fc" type="number" min="0" value="0" placeholder="0"></div>';
+  }
+  if (ctx.type === 'transfer') {
+    var t = ctx.item;
+    var perL = cache.stock.filter(function(s){ return s.productId === t.id; });
+    var fromOpts = cache.locations.map(function(l){
+      var cur = stockFor(t.id, l.id);
+      var sel = (activeLocationId && l.id === activeLocationId) ? ' selected' : '';
+      return '<option value="' + l.id + '"' + sel + '>' + xe(l.name) + ' (' + cur + ' on hand)</option>';
+    }).join('');
+    var toOpts = cache.locations.map(function(l){
+      return '<option value="' + l.id + '">' + xe(l.name) + ' · ' + xe(l.type) + '</option>';
+    }).join('');
+    var summary = perL.length
+      ? perL.map(function(s){ return '<span class="pill pill-mono" style="margin-right:6px">' + xe(s.locationName) + ' · ' + s.quantity + '</span>'; }).join('')
+      : '<span style="color:var(--muted)">Nothing to transfer — stock is empty.</span>';
+    return '<div class="fg"><div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.25); border-radius:12px; padding:14px 16px; margin-bottom:8px;">'
+      + '<div style="font-family:\'Geist Mono\',monospace; font-size:10.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted);">Moving stock of</div>'
+      + '<div style="font-family:\'Space Grotesk\',sans-serif; font-weight:600; font-size:22px; margin-top:6px; letter-spacing:-0.02em; color:var(--ink)">' + xe(t.name) + '</div>'
+      + '<div style="font-size:12.5px; color:var(--ink-2); margin-top:8px; line-height:1.9">' + summary + '</div>'
+      + '</div></div>'
+      + '<div class="f-row">'
+      +   '<div class="fg"><label class="fl">From</label><select id="f-from" class="fc">' + fromOpts + '</select></div>'
+      +   '<div class="fg"><label class="fl">To</label><select id="f-to" class="fc">' + toOpts + '</select></div>'
+      + '</div>'
+      + '<div class="fg"><label class="fl">Quantity to move</label><input id="f-qty" class="fc" type="number" min="1" value="1" placeholder="1"></div>';
+  }
+  if (ctx.type === 'user') {
+    if (ctx.mode === 'pw') {
+      return '<div class="fg"><label class="fl">For user</label><input class="fc" disabled value="' + xe(ctx.item.username) + '"></div>'
+        + '<div class="fg"><label class="fl">New password</label><input id="f-password" class="fc" type="password" placeholder="at least 4 characters"></div>';
+    }
+    var u = ctx.item || { username:'', fullName:'', role:'worker' };
+    var unameField = ctx.mode === 'add'
+      ? '<div class="fg"><label class="fl">Username</label><input id="f-username" class="fc" placeholder="e.g. priya" value="' + xe(u.username) + '"></div>'
+      : '<div class="fg"><label class="fl">Username</label><input class="fc" disabled value="' + xe(u.username) + '"></div>';
+    var pwField = ctx.mode === 'add'
+      ? '<div class="fg"><label class="fl">Initial password</label><input id="f-password" class="fc" type="password" placeholder="at least 4 characters"></div>'
+      : '';
+    return unameField
+      + '<div class="fg"><label class="fl">Full name</label><input id="f-fullname" class="fc" placeholder="e.g. Priya Rao" value="' + xe(u.fullName) + '"></div>'
+      + '<div class="fg"><label class="fl">Role</label>'
+      +   '<select id="f-role" class="fc">'
+      +     '<option value="worker" ' + (u.role === 'worker' ? 'selected' : '') + '>Worker · stock counts only</option>'
+      +     '<option value="admin"  ' + (u.role === 'admin'  ? 'selected' : '') + '>Admin · full access</option>'
+      +   '</select></div>'
+      + pwField;
+  }
+  return '';
+}
+
+async function submitModal(){
+  if (!modalCtx) return;
+  var save = document.getElementById('m-save');
+  save.disabled = true;
+  var original = save.textContent; save.textContent = 'Saving…';
+  try {
+    if (modalCtx.type === 'product')  await submitProduct();
+    if (modalCtx.type === 'supplier') await submitSupplier();
+    if (modalCtx.type === 'location') await submitLocation();
+    if (modalCtx.type === 'qty')      await submitQty();
+    if (modalCtx.type === 'transfer') await submitTransfer();
+    if (modalCtx.type === 'user')     await submitUser();
+  } catch (e) {
+    toast(e.message, 'err');
+  } finally {
+    save.disabled = false; save.textContent = original;
+  }
+}
+
+async function submitProduct(){
+  var name  = document.getElementById('f-name').value.trim();
+  var price = parseFloat(document.getElementById('f-price').value);
+  var supId = parseInt  (document.getElementById('f-sup').value, 10);
+  if (!name || isNaN(price) || price < 0 || isNaN(supId)) {
+    throw new Error('Please fill in every field with valid values.');
+  }
+  var body = { name:name, price:price, supplierId:supId };
+  if (modalCtx.mode === 'add') {
+    var initQty = parseInt(document.getElementById('f-initqty').value, 10);
+    var initLoc = parseInt(document.getElementById('f-initloc').value, 10);
+    if (isNaN(initQty) || initQty < 0) throw new Error('Initial quantity must be a non-negative number.');
+    if (isNaN(initLoc)) throw new Error('Pick an initial location.');
+    body.initialQuantity   = initQty;
+    body.initialLocationId = initLoc;
+    await api('POST', '/api/products', body);
+  } else {
+    await api('PUT', '/api/products?id=' + modalCtx.item.id, body);
+  }
+  toast(modalCtx.mode === 'add' ? 'Product added.' : 'Product updated.');
+  closeModal(); await loadAll(); renderProducts(); renderOverview();
+}
+
+async function submitSupplier(){
+  var name    = document.getElementById('f-name').value.trim();
+  var contact = document.getElementById('f-contact').value.trim();
+  var email   = document.getElementById('f-email').value.trim();
+  if (!name || !email || email.indexOf('@') < 0) throw new Error('Name and a valid email are required.');
+  var body = { name:name, contact:contact, email:email };
+  if (modalCtx.mode === 'add') await api('POST', '/api/suppliers', body);
+  else                         await api('PUT',  '/api/suppliers?id=' + modalCtx.item.id, body);
+  toast(modalCtx.mode === 'add' ? 'Supplier added.' : 'Supplier updated.');
+  closeModal(); await loadAll(); renderSuppliers(); renderOverview();
+}
+
+async function submitQty(){
+  var qty = parseInt(document.getElementById('f-qty').value, 10);
+  var loc = parseInt(document.getElementById('f-loc').value, 10);
+  if (isNaN(qty) || qty < 0) throw new Error('Quantity must be a non-negative number.');
+  if (isNaN(loc)) throw new Error('Pick a location.');
+  await api('PUT', '/api/products/quantity?id=' + modalCtx.item.id, { quantity: qty, locationId: loc });
+  toast('Stock updated.');
+  closeModal(); await loadAll(); renderProducts(); renderOverview(); renderLocations(); renderInventory();
+}
+
+async function submitLocation(){
+  var name    = document.getElementById('f-name').value.trim();
+  var type    = document.getElementById('f-type').value;
+  var address = document.getElementById('f-address').value.trim();
+  if (!name) throw new Error('Location name is required.');
+  if (type !== 'warehouse' && type !== 'store') throw new Error('Pick a valid type.');
+  var body = { name:name, type:type, address:address };
+  if (modalCtx.mode === 'add') await api('POST', '/api/locations', body);
+  else                         await api('PUT',  '/api/locations?id=' + modalCtx.item.id, body);
+  toast(modalCtx.mode === 'add' ? 'Location added.' : 'Location updated.');
+  closeModal(); await loadAll(); renderLocations(); renderProducts(); renderOverview();
+}
+
+async function submitTransfer(){
+  var from = parseInt(document.getElementById('f-from').value, 10);
+  var to   = parseInt(document.getElementById('f-to'  ).value, 10);
+  var qty  = parseInt(document.getElementById('f-qty' ).value, 10);
+  if (isNaN(from) || isNaN(to)) throw new Error('Pick both locations.');
+  if (from === to) throw new Error('Source and destination must differ.');
+  if (isNaN(qty) || qty <= 0) throw new Error('Quantity must be positive.');
+  var current = stockFor(modalCtx.item.id, from);
+  if (qty > current) throw new Error('Only ' + current + ' on hand at the source.');
+  await api('POST', '/api/stock/transfer', { productId: modalCtx.item.id, from: from, to: to, quantity: qty });
+  toast('Moved ' + qty + ' unit' + (qty === 1 ? '' : 's') + '.');
+  closeModal(); await loadAll(); renderProducts(); renderOverview(); renderLocations(); renderInventory();
+}
+
+async function submitUser(){
+  if (modalCtx.mode === 'pw') {
+    var pw = document.getElementById('f-password').value;
+    if (!pw || pw.length < 4) throw new Error('Password must be at least 4 characters.');
+    await api('PUT', '/api/users/password?id=' + modalCtx.item.id, { password: pw });
+    toast('Password updated.');
+    closeModal(); return;
+  }
+  var fullName = document.getElementById('f-fullname').value.trim();
+  var role     = document.getElementById('f-role').value;
+  if (!fullName) throw new Error('Full name is required.');
+  if (modalCtx.mode === 'add') {
+    var username = document.getElementById('f-username').value.trim();
+    var password = document.getElementById('f-password').value;
+    if (!username) throw new Error('Username is required.');
+    if (!password || password.length < 4) throw new Error('Password must be at least 4 characters.');
+    await api('POST', '/api/users', { username:username, fullName:fullName, role:role, password:password });
+    toast('User created.');
+  } else {
+    await api('PUT', '/api/users?id=' + modalCtx.item.id, { fullName:fullName, role:role });
+    toast('User updated.');
+  }
+  closeModal(); await loadUsers();
+}
+
+boot();
+</script>
+</body>
+</html>

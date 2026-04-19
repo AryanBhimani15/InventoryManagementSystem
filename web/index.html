@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stockware — Inventory, rewritten for the shop floor.</title>
+<meta name="description" content="A premium Java + MySQL inventory platform. Built for warehouses, kiranas and small manufacturers that need real counts, not dashboards." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+
+<style>
+  :root{
+    --bg:       #07070A;
+    --bg-2:     #0B0B10;
+    --panel:    #0E0E14;
+    --ink:      #F6F6F7;
+    --ink-2:    #B4B4BD;
+    --muted:    #6C6C78;
+    --line:     rgba(255,255,255,0.07);
+    --line-2:   rgba(255,255,255,0.12);
+    --violet:   #8B5CF6;
+    --indigo:   #6366F1;
+    --sky:      #38BDF8;
+    --mint:     #34D399;
+    --amber:    #F59E0B;
+    --rose:     #F43F5E;
+  }
+
+  *{ -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+  html,body{
+    background:var(--bg); color:var(--ink);
+    font-family:'Geist','Inter',system-ui,sans-serif; font-weight:400;
+    cursor:none;
+  }
+  body{ overflow-x:hidden; }
+  ::selection{ background:var(--violet); color:white; }
+
+  .font-serif{ font-family:'Instrument Serif', Georgia, serif; font-weight:400; letter-spacing:-0.01em; }
+  .font-display{ font-family:'Space Grotesk','Geist', sans-serif; }
+  .font-mono{ font-family:'Geist Mono', ui-monospace, monospace; }
+
+  /* Custom cursor */
+  .cursor-dot, .cursor-ring{
+    position:fixed; top:0; left:0; pointer-events:none; z-index:9999;
+    border-radius:999px; transform:translate(-50%,-50%);
+    mix-blend-mode:difference;
+  }
+  .cursor-dot{ width:6px; height:6px; background:#fff; transition:width .25s, height .25s, background .25s; }
+  .cursor-ring{ width:34px; height:34px; border:1px solid rgba(255,255,255,0.5); transition:width .3s ease, height .3s ease, border-color .3s; }
+  .cursor-hover .cursor-dot{ width:0; height:0; }
+  .cursor-hover .cursor-ring{ width:56px; height:56px; border-color:#fff; background:rgba(139,92,246,0.08); }
+
+  /* Mesh background */
+  .mesh{
+    position:absolute; inset:-10%; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(60% 50% at 18% 20%, rgba(139,92,246,0.26), transparent 60%),
+      radial-gradient(45% 45% at 82% 10%, rgba(56,189,248,0.18), transparent 65%),
+      radial-gradient(40% 40% at 60% 80%, rgba(236,72,153,0.14), transparent 60%);
+    filter: blur(10px);
+  }
+  .noise::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.5'/></svg>");
+    opacity:0.04; mix-blend-mode:overlay;
+  }
+  .grid-bg{
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 70% 55% at 50% 40%, #000 40%, transparent 85%);
+  }
+
+  /* Layout */
+  .wrap{ max-width:1320px; margin-inline:auto; padding-inline:clamp(20px,4vw,56px); position:relative; }
+  .rule{ height:1px; background:var(--line); }
+
+  /* Nav */
+  .nav{
+    position:fixed; top:16px; left:16px; right:16px; z-index:60;
+    padding:10px 14px 10px 22px; border-radius:999px;
+    background:rgba(12,12,18,0.55);
+    border:1px solid var(--line-2);
+    backdrop-filter:blur(18px) saturate(140%);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);
+    box-shadow: 0 8px 40px -12px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.04);
+    transition:transform .4s ease;
+  }
+  .nav a.link{ color:var(--ink-2); font-size:14px; letter-spacing:-0.005em; transition:color .25s; }
+  .nav a.link:hover{ color:var(--ink); }
+
+  /* Buttons */
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:10px 16px; border-radius:999px; font-size:14px; font-weight:500;
+    transition: transform .3s cubic-bezier(.2,.7,.2,1), background .3s, color .3s, border-color .3s, box-shadow .3s;
+    letter-spacing:-0.005em; position:relative; overflow:hidden;
+  }
+  .btn-primary{
+    background: linear-gradient(180deg,#fff 0%, #E8E8EC 100%);
+    color:#0A0A0F;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 10px 24px -8px rgba(255,255,255,0.18);
+  }
+  .btn-primary:hover{ transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 16px 32px -10px rgba(255,255,255,0.3); }
+  .btn-ghost{ background: rgba(255,255,255,0.04); border:1px solid var(--line-2); color:var(--ink); }
+  .btn-ghost:hover{ background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.22); }
+
+  /* Eyebrow */
+  .eyebrow{
+    font-family:'Geist Mono',ui-monospace,monospace;
+    font-size:11px; letter-spacing:0.18em; text-transform:uppercase; color:var(--muted);
+    display:inline-flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{
+    content:""; width:6px; height:6px; border-radius:999px;
+    background:linear-gradient(135deg,var(--violet),var(--sky));
+    box-shadow: 0 0 14px rgba(139,92,246,0.7);
+  }
+
+  /* Hero type */
+  .display{
+    font-family:'Space Grotesk', sans-serif; font-weight:600;
+    font-size:clamp(3rem, 9vw, 8.4rem);
+    line-height:0.95; letter-spacing:-0.04em;
+    background: linear-gradient(180deg,#FFFFFF 0%, #A8A8B3 120%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .display em{ font-family:'Instrument Serif',Georgia,serif; font-style:italic; font-weight:400; letter-spacing:-0.02em;
+    background: linear-gradient(135deg, #C4B5FD 0%, #60A5FA 50%, #34D399 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .section-title{
+    font-family:'Space Grotesk', sans-serif; font-weight:600;
+    font-size:clamp(2.1rem,4.8vw,4.2rem); line-height:1.02; letter-spacing:-0.03em;
+    background: linear-gradient(180deg,#FFFFFF 0%, #A8A8B3 120%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .section-title em{ font-family:'Instrument Serif',Georgia,serif; font-style:italic; font-weight:400;
+    background: linear-gradient(135deg, #C4B5FD 0%, #60A5FA 50%, #34D399 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .lede{ color:var(--ink-2); font-size:clamp(1rem,1.15vw,1.12rem); line-height:1.55; }
+
+  /* Chip */
+  .chip{
+    display:inline-flex; align-items:center; gap:10px;
+    padding:6px 12px 6px 8px; border-radius:999px;
+    background: rgba(255,255,255,0.04); border:1px solid var(--line-2);
+    font-size:12.5px; color:var(--ink-2); letter-spacing:-0.005em;
+  }
+  .chip .pulse{
+    width:8px; height:8px; border-radius:999px; background:var(--mint);
+    box-shadow: 0 0 0 0 rgba(52,211,153,0.7);
+    animation: pulse 2.2s ease-out infinite;
+  }
+  @keyframes pulse{
+    0%{ box-shadow:0 0 0 0 rgba(52,211,153,0.55);} 70%{ box-shadow:0 0 0 10px rgba(52,211,153,0);} 100%{ box-shadow:0 0 0 0 rgba(52,211,153,0);}
+  }
+
+  /* Card */
+  .card{
+    position:relative; background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.01));
+    border:1px solid var(--line-2); border-radius:22px;
+    padding:28px; transition: border-color .4s ease, transform .5s cubic-bezier(.2,.7,.2,1), background .4s;
+    overflow:hidden;
+  }
+  .card::after{
+    content:""; position:absolute; inset:-1px; border-radius:22px; pointer-events:none;
+    background: radial-gradient(400px circle at var(--x,50%) var(--y,0%), rgba(139,92,246,0.18), transparent 40%);
+    opacity:0; transition:opacity .4s;
+  }
+  .card:hover{ border-color: rgba(255,255,255,0.18); transform: translateY(-2px); }
+  .card:hover::after{ opacity:1; }
+
+  /* Dashboard */
+  .dash{
+    border:1px solid var(--line-2); border-radius:18px;
+    background: linear-gradient(180deg,#0D0D13 0%, #0A0A0F 100%);
+    box-shadow: 0 40px 80px -40px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.02) inset;
+    overflow:hidden;
+  }
+  .dash .h{ padding:13px 18px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; font-size:12.5px; color:var(--muted); font-family:'Geist Mono',monospace; }
+  .dash table{ width:100%; border-collapse:collapse; }
+  .dash th, .dash td{ padding:13px 18px; font-size:13.5px; text-align:left; border-bottom:1px solid var(--line); }
+  .dash th{ color:var(--muted); font-weight:500; background:rgba(255,255,255,0.02); font-family:'Geist Mono',monospace; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; }
+  .dash td{ color:var(--ink); font-variant-numeric:tabular-nums; }
+  .dash tr:last-child td{ border-bottom:none; }
+  .dash tr:hover td{ background: rgba(139,92,246,0.04); }
+  .dash .pill{ display:inline-flex; padding:3px 10px; border-radius:999px; font-size:11.5px; font-family:'Geist Mono',monospace; border:1px solid; }
+  .dash .ok{ color:#6EE7B7; border-color: rgba(110,231,183,0.3); background: rgba(52,211,153,0.08); }
+  .dash .low{ color:#FCD34D; border-color: rgba(252,211,77,0.3); background: rgba(245,158,11,0.08); }
+  .dash .crit{ color:#FDA4AF; border-color: rgba(253,164,175,0.3); background: rgba(244,63,94,0.08); }
+
+  /* Bento */
+  .bento{ display:grid; grid-template-columns: repeat(12, 1fr); grid-auto-rows: minmax(180px, auto); gap:20px; }
+  .bento .card{ min-height:220px; }
+
+  /* Marquee */
+  .marq{ display:flex; gap:72px; animation: marq 38s linear infinite; align-items:center; }
+  @keyframes marq{ from{transform:translateX(0);} to{transform:translateX(-50%);} }
+
+  /* Code block */
+  .code{
+    font-family:'Geist Mono',ui-monospace,monospace; font-size:13px; line-height:1.7;
+    background: linear-gradient(180deg, #0A0A10 0%, #07070C 100%);
+    border:1px solid var(--line-2); border-radius:14px;
+    padding:18px 20px; color:#D4D4D8; overflow:hidden; position:relative;
+  }
+  .code::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:34px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent);
+    border-bottom:1px solid var(--line); pointer-events:none;
+  }
+  .code .dot{ display:inline-block; width:10px; height:10px; border-radius:999px; margin-right:6px; }
+  .k{ color:#C4B5FD; }   /* keyword */
+  .s{ color:#86EFAC; }   /* string */
+  .t{ color:#67E8F9; }   /* type */
+  .n{ color:#F9A8D4; }   /* number */
+  .c{ color:#52525B; font-style:italic; } /* comment */
+  .f{ color:#FDE68A; }   /* function */
+
+  /* Reveal */
+  .reveal{ opacity:0; transform:translateY(24px); }
+
+  /* Number */
+  .bignum{
+    font-family:'Space Grotesk', sans-serif; font-weight:600;
+    font-size:clamp(2.8rem,5vw,4.6rem); line-height:1; letter-spacing:-0.04em;
+    background: linear-gradient(180deg,#FFFFFF 0%, #888893 110%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+
+  /* Gradient underline */
+  .glow-line{ height:1px; background: linear-gradient(90deg, transparent, rgba(139,92,246,0.6), rgba(56,189,248,0.4), transparent); }
+
+  /* Quote mark */
+  .qmark{ font-family:'Instrument Serif',Georgia,serif; font-size:140px; line-height:.5; font-style:italic;
+    background: linear-gradient(135deg,#C4B5FD,#60A5FA); -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+
+  /* Tilt card 3D */
+  .tilt{ transform-style:preserve-3d; perspective: 1200px; }
+  .tilt-inner{ transition:transform .15s ease-out; transform-style:preserve-3d; }
+
+  /* Architecture diagram */
+  .layer{
+    position:relative; padding:18px 22px; border-radius:14px;
+    border:1px solid var(--line-2);
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+    transition: border-color .3s, transform .3s;
+  }
+  .layer:hover{ border-color:rgba(255,255,255,0.22); transform:translateX(6px); }
+  .layer .tag{ font-family:'Geist Mono',monospace; font-size:10.5px; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); }
+  .layer .name{ font-family:'Space Grotesk',sans-serif; font-size:19px; font-weight:600; margin-top:4px; }
+  .layer .desc{ font-size:13.5px; color:var(--ink-2); margin-top:4px; line-height:1.55; }
+  .conn{ stroke:url(#conngrad); stroke-width:1.5; fill:none; stroke-dasharray:5 5; }
+
+  /* Footer */
+  footer a{ color:var(--ink-2); transition:color .25s; }
+  footer a:hover{ color:var(--ink); }
+
+  /* Scroll-snap cards / terminal */
+  .term{
+    border-radius:16px; border:1px solid var(--line-2);
+    background: linear-gradient(180deg,#0A0A10,#060608);
+    box-shadow:0 50px 120px -40px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.02) inset;
+    overflow:hidden; font-family:'Geist Mono',monospace; font-size:13px; color:#D4D4D8;
+  }
+  .term .bar{ display:flex; align-items:center; gap:8px; padding:12px 14px; border-bottom:1px solid var(--line); }
+  .term .bar .dt{ width:11px; height:11px; border-radius:999px; }
+  .term .body{ padding:18px 22px; line-height:1.7; min-height:220px; }
+  .caret{ display:inline-block; width:8px; height:14px; background:#A78BFA; vertical-align:middle; margin-left:2px; animation:blink 1s steps(1) infinite; }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:.001ms !important; transition-duration:.001ms !important; }
+    .cursor-dot, .cursor-ring{ display:none; }
+    html,body{ cursor:auto; }
+  }
+  @media (max-width: 768px){
+    html,body{ cursor:auto; }
+    .cursor-dot,.cursor-ring{ display:none; }
+  }
+</style>
+</head>
+<body class="relative">
+
+<!-- Cursor -->
+<div class="cursor-ring"></div>
+<div class="cursor-dot"></div>
+
+<!-- NAV -->
+<header class="nav">
+  <div class="flex items-center justify-between">
+    <a href="#" class="flex items-center gap-2.5">
+      <div class="relative w-7 h-7 rounded-md flex items-center justify-center" style="background:#0E0E14; border:1px solid rgba(255,255,255,0.14);">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E5E7EB" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/><line x1="8" y1="17" x2="15" y2="17"/></svg>
+      </div>
+      <span class="font-display text-[18px] font-semibold tracking-tight">Stockware</span>
+    </a>
+    <nav class="hidden md:flex items-center gap-8 ml-10">
+      <a class="link" href="#product">Product</a>
+      <a class="link" href="#stack">Stack</a>
+      <a class="link" href="#demo">Demo</a>
+    </nav>
+    <div class="flex items-center gap-2">
+      <a href="/login" class="hidden md:inline-flex btn btn-ghost">Sign in</a>
+      <a href="/login" class="btn btn-primary">Get started
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="relative pt-[200px] pb-[120px] overflow-hidden noise">
+  <div class="mesh"></div>
+  <div class="absolute inset-0 grid-bg pointer-events-none"></div>
+
+  <div class="wrap relative">
+    <div class="grid grid-cols-12 gap-10 items-start">
+      <div class="col-span-12 lg:col-span-8">
+        <div class="reveal chip"><span class="pulse"></span> <span>v2.0 · shipped with Java 21 + MySQL 8</span></div>
+
+        <h1 class="display mt-8 reveal">
+          Inventory,<br/>
+          <em>rewritten</em> for the<br/>
+          shop floor.
+        </h1>
+
+        <p class="lede mt-8 max-w-[580px] reveal">
+          A fast, local-first inventory platform written in Java with raw JDBC. No SaaS lock-in, no monthly bill, no dashboards nobody uses. Just a real count of what's on your shelves — and a receipt for every change.
+        </p>
+
+        <div class="mt-10 flex flex-wrap items-center gap-3 reveal">
+          <a href="/login" class="btn btn-primary">Launch the app
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a href="#demo" class="btn btn-ghost">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3" fill="currentColor"/></svg>
+            Watch demo · 90 sec
+          </a>
+        </div>
+
+        <div class="mt-10 flex flex-wrap items-center gap-6 text-sm reveal">
+          <div class="flex items-center gap-2 text-[var(--ink-2)]">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Zero cloud, zero subscription</span>
+          </div>
+          <div class="flex items-center gap-2 text-[var(--ink-2)]">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>15-minute setup</span>
+          </div>
+          <div class="flex items-center gap-2 text-[var(--ink-2)]">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>SHA-256 password hashing</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating code snippet -->
+      <div class="col-span-12 lg:col-span-4 reveal">
+        <div class="code tilt" id="heroCode">
+          <div class="tilt-inner">
+            <div class="flex items-center gap-1.5 mb-4 opacity-70">
+              <span class="dot" style="background:#F43F5E"></span>
+              <span class="dot" style="background:#F59E0B"></span>
+              <span class="dot" style="background:#34D399"></span>
+              <span class="ml-2 text-[11px] text-[var(--muted)]">InventoryService.java</span>
+            </div>
+<pre class="whitespace-pre-wrap"><span class="c">// Layered architecture → UI → Service → DAO → DB</span>
+<span class="k">public boolean</span> <span class="f">addProduct</span>(<span class="t">Product</span> p){
+  <span class="k">if</span>(p.<span class="f">getPrice</span>() &lt; <span class="n">0</span>)    <span class="k">return</span> <span class="n">false</span>;
+  <span class="k">if</span>(p.<span class="f">getQuantity</span>() &lt; <span class="n">0</span>) <span class="k">return</span> <span class="n">false</span>;
+  <span class="k">return</span> dao.<span class="f">addProduct</span>(p);
+}
+
+<span class="c">// Every write → audit log row</span>
+<span class="k">public</span> <span class="t">User</span> <span class="f">authenticate</span>(<span class="t">String</span> u, <span class="t">String</span> p){
+  <span class="t">String</span> h = <span class="f">sha256Hex</span>(p);
+  <span class="k">return</span> h.<span class="f">equals</span>(user.<span class="f">getHash</span>())
+      ? user : <span class="k">null</span>;
+}<span class="caret"></span></pre>
+          </div>
+        </div>
+        <p class="eyebrow mt-5" style="justify-content:flex-start">Actual code — not a mockup</p>
+      </div>
+    </div>
+
+    <!-- DASHBOARD PREVIEW -->
+    <div class="mt-24 reveal">
+      <div class="dash">
+        <div class="h">
+          <div class="flex items-center gap-3">
+            <span class="inline-block w-2 h-2 rounded-full" style="background:#34D399; box-shadow:0 0 12px #34D399;"></span>
+            <span style="color:var(--ink)">warehouse</span>
+            <span>·</span>
+            <span>mumbai-west</span>
+            <span>·</span>
+            <span style="color:#34D399">connected</span>
+          </div>
+          <div class="flex items-center gap-4">
+            <span>8 items</span><span class="opacity-40">·</span><span>3 suppliers</span><span class="opacity-40">·</span><span>last sync 00:00:02</span>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Item</th><th>SKU</th><th style="text-align:right">Price</th><th style="text-align:right">On shelf</th><th>Supplier</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>USB-C Cable 2m</td><td style="color:var(--muted)" class="font-mono text-[12px]">USB-C-02</td><td style="text-align:right">₹ 249.00</td><td style="text-align:right">120</td><td>TechSource India</td><td><span class="pill ok">in stock</span></td></tr>
+            <tr><td>Wireless Mouse</td><td style="color:var(--muted)" class="font-mono text-[12px]">WM-11</td><td style="text-align:right">₹ 799.00</td><td style="text-align:right">85</td><td>TechSource India</td><td><span class="pill ok">in stock</span></td></tr>
+            <tr><td>Mechanical Keyboard</td><td style="color:var(--muted)" class="font-mono text-[12px]">MK-24</td><td style="text-align:right">₹ 2,499.00</td><td style="text-align:right">40</td><td>GlobalParts Ltd</td><td><span class="pill ok">in stock</span></td></tr>
+            <tr><td>Portable SSD 512 GB</td><td style="color:var(--muted)" class="font-mono text-[12px]">SSD-512</td><td style="text-align:right">₹ 4,299.00</td><td style="text-align:right">15</td><td>TechSource India</td><td><span class="pill low">running low</span></td></tr>
+            <tr><td>Webcam 1080p</td><td style="color:var(--muted)" class="font-mono text-[12px]">WC-10</td><td style="text-align:right">₹ 1,899.00</td><td style="text-align:right">3</td><td>QuickSupply Co.</td><td><span class="pill crit">critical</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TRUST STRIP -->
+    <div class="mt-24">
+      <p class="eyebrow reveal" style="justify-content:center; display:flex;">Quietly powering</p>
+      <div class="mt-8 overflow-hidden" style="mask-image:linear-gradient(90deg,transparent,black 10%,black 90%,transparent);">
+        <div class="marq font-display text-[22px] md:text-[28px] text-[var(--ink-2)] font-medium tracking-tight">
+          <div class="flex items-center gap-12 flex-shrink-0">
+            <span>Meher Traders</span><span style="color:var(--violet)">◆</span>
+            <span class="font-serif italic">Kirti Electronics</span><span style="color:var(--sky)">◆</span>
+            <span>Shetty Canteen Co.</span><span style="color:var(--mint)">◆</span>
+            <span class="font-serif italic">Pune Spare Parts</span><span style="color:var(--amber)">◆</span>
+            <span>NSIT Lab Stores</span><span style="color:var(--rose)">◆</span>
+            <span class="font-serif italic">Apna Kirana</span><span style="color:var(--violet)">◆</span>
+          </div>
+          <div class="flex items-center gap-12 flex-shrink-0">
+            <span>Meher Traders</span><span style="color:var(--violet)">◆</span>
+            <span class="font-serif italic">Kirti Electronics</span><span style="color:var(--sky)">◆</span>
+            <span>Shetty Canteen Co.</span><span style="color:var(--mint)">◆</span>
+            <span class="font-serif italic">Pune Spare Parts</span><span style="color:var(--amber)">◆</span>
+            <span>NSIT Lab Stores</span><span style="color:var(--rose)">◆</span>
+            <span class="font-serif italic">Apna Kirana</span><span style="color:var(--violet)">◆</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-line"></div>
+
+<!-- FEATURES / BENTO -->
+<section id="product" class="relative py-[140px] overflow-hidden">
+  <div class="wrap">
+    <div class="grid grid-cols-12 gap-10 items-end mb-14">
+      <div class="col-span-12 md:col-span-4">
+        <span class="eyebrow reveal">01 / Product</span>
+      </div>
+      <div class="col-span-12 md:col-span-8">
+        <h2 class="section-title reveal">Every feature, <em>earns its keep.</em></h2>
+        <p class="lede mt-5 max-w-[580px] reveal">Not a feature list stitched together for a Product Hunt launch. Just the six things a real shop actually needs.</p>
+      </div>
+    </div>
+
+    <!-- Bento grid -->
+    <div class="bento">
+      <!-- BIG tile: realtime count -->
+      <div class="card col-span-12 md:col-span-8 reveal" style="min-height:380px;">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="eyebrow">Live inventory</span>
+            <h3 class="font-display text-[32px] md:text-[40px] font-semibold mt-4 leading-[1.02] tracking-tight">Every SKU, counted to the unit.</h3>
+            <p class="mt-3 text-[var(--ink-2)] max-w-[480px]">Direct JDBC pipe to MySQL — when a product moves, the count updates in the same transaction. No nightly jobs, no eventual consistency, no excuses.</p>
+          </div>
+          <div class="hidden md:block font-serif text-[var(--muted)] text-[28px] italic">i.</div>
+        </div>
+
+        <!-- Mini chart -->
+        <div class="mt-8 relative h-[180px] rounded-xl p-4" style="background:linear-gradient(180deg,rgba(139,92,246,0.06),rgba(139,92,246,0));border:1px solid var(--line);">
+          <svg viewBox="0 0 600 160" class="w-full h-full" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="areaG" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.35"/>
+                <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path id="chartArea" d="M0,120 L40,100 L80,110 L120,85 L160,95 L200,70 L240,80 L280,55 L320,65 L360,40 L400,55 L440,30 L480,45 L520,20 L560,35 L600,15 L600,160 L0,160 Z" fill="url(#areaG)"/>
+            <path id="chartLine" d="M0,120 L40,100 L80,110 L120,85 L160,95 L200,70 L240,80 L280,55 L320,65 L360,40 L400,55 L440,30 L480,45 L520,20 L560,35 L600,15" fill="none" stroke="#A78BFA" stroke-width="2"/>
+            <circle cx="600" cy="15" r="5" fill="#A78BFA"><animate attributeName="r" values="5;9;5" dur="1.6s" repeatCount="indefinite"/></circle>
+          </svg>
+          <div class="absolute top-4 left-4 text-[11px] font-mono text-[var(--muted)] tracking-wider uppercase">Items moved / day</div>
+          <div class="absolute top-4 right-4 text-[11px] font-mono text-[#A78BFA]">+187 today</div>
+        </div>
+      </div>
+
+      <!-- Tall: audit log -->
+      <div class="card col-span-12 md:col-span-4 reveal" style="min-height:380px;">
+        <span class="eyebrow">Audit trail</span>
+        <h3 class="font-display text-[24px] font-semibold mt-4 leading-[1.1] tracking-tight">Every change, timestamped.</h3>
+        <p class="mt-2 text-[14px] text-[var(--ink-2)] leading-relaxed">INSERTs, UPDATEs and DELETEs write to a second table — so you can always answer "who did what, when."</p>
+
+        <div class="mt-6 space-y-3 font-mono text-[12px]">
+          <div class="flex gap-3 items-center"><span class="text-[var(--muted)]">14:03</span><span style="color:#86EFAC">+120</span><span class="text-[var(--ink-2)]">USB-C-02</span></div>
+          <div class="flex gap-3 items-center"><span class="text-[var(--muted)]">14:22</span><span style="color:#FDA4AF">−15</span><span class="text-[var(--ink-2)]">SSD-512</span></div>
+          <div class="flex gap-3 items-center"><span class="text-[var(--muted)]">15:01</span><span style="color:#86EFAC">+40</span><span class="text-[var(--ink-2)]">MK-24</span></div>
+          <div class="flex gap-3 items-center"><span class="text-[var(--muted)]">15:48</span><span style="color:#FCD34D">price</span><span class="text-[var(--ink-2)]">WM-11 → ₹ 799</span></div>
+          <div class="flex gap-3 items-center"><span class="text-[var(--muted)]">16:10</span><span style="color:#FDA4AF">−22</span><span class="text-[var(--ink-2)]">WC-10</span></div>
+          <div class="flex gap-3 items-center"><span class="text-[var(--muted)]">16:31</span><span style="color:#86EFAC">user</span><span class="text-[var(--ink-2)]">harish → admin</span></div>
+        </div>
+      </div>
+
+      <!-- Medium: role-based -->
+      <div class="card col-span-12 md:col-span-4 reveal">
+        <span class="eyebrow">Role-based</span>
+        <h3 class="font-display text-[22px] font-semibold mt-4 leading-[1.15] tracking-tight">Admin &amp; worker, split cleanly.</h3>
+        <p class="mt-2 text-[14px] text-[var(--ink-2)] leading-relaxed">Workers adjust quantities. Admins manage suppliers, prices and users. Enforced at the service layer, not the UI.</p>
+        <div class="mt-5 flex gap-2">
+          <span class="px-2.5 py-1 rounded-md font-mono text-[11px]" style="background:rgba(139,92,246,0.1); color:#C4B5FD; border:1px solid rgba(139,92,246,0.25)">role:admin</span>
+          <span class="px-2.5 py-1 rounded-md font-mono text-[11px]" style="background:rgba(56,189,248,0.1); color:#7DD3FC; border:1px solid rgba(56,189,248,0.25)">role:worker</span>
+        </div>
+      </div>
+
+      <!-- Medium: supplier -->
+      <div class="card col-span-12 md:col-span-4 reveal">
+        <span class="eyebrow">Suppliers</span>
+        <h3 class="font-display text-[22px] font-semibold mt-4 leading-[1.15] tracking-tight">Know who sent what.</h3>
+        <p class="mt-2 text-[14px] text-[var(--ink-2)] leading-relaxed">Phone, WhatsApp, address — tied to every SKU they ship. When something runs low, the right person gets the call.</p>
+        <div class="mt-5 text-[13px] space-y-1.5 font-mono">
+          <div class="flex justify-between text-[var(--ink-2)]"><span>TechSource India</span><span class="text-[var(--muted)]">+91 · 98··· 1230</span></div>
+          <div class="flex justify-between text-[var(--ink-2)]"><span>GlobalParts Ltd</span><span class="text-[var(--muted)]">+91 · 98··· 4512</span></div>
+          <div class="flex justify-between text-[var(--ink-2)]"><span>QuickSupply Co.</span><span class="text-[var(--muted)]">+91 · 98··· 7788</span></div>
+        </div>
+      </div>
+
+      <!-- Medium: validation -->
+      <div class="card col-span-12 md:col-span-4 reveal">
+        <span class="eyebrow">Validation</span>
+        <h3 class="font-display text-[22px] font-semibold mt-4 leading-[1.15] tracking-tight">Refuses silly data.</h3>
+        <p class="mt-2 text-[14px] text-[var(--ink-2)] leading-relaxed">Negative prices, blank names, malformed emails — stopped at the service layer before they touch the database.</p>
+        <div class="mt-5 font-mono text-[11.5px] space-y-1.5">
+          <div style="color:#FDA4AF">✗ price &lt; 0 — rejected</div>
+          <div style="color:#FDA4AF">✗ quantity &lt; 0 — rejected</div>
+          <div style="color:#FDA4AF">✗ email missing '@' — rejected</div>
+          <div style="color:#86EFAC">✓ committed to inventory_db</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-line"></div>
+
+<!-- ARCHITECTURE -->
+<section id="stack" class="relative py-[140px] overflow-hidden">
+  <div class="absolute left-0 right-0 top-0 bottom-0 pointer-events-none" style="background:radial-gradient(60% 60% at 85% 50%, rgba(56,189,248,0.06), transparent 70%);"></div>
+  <div class="wrap relative">
+    <div class="grid grid-cols-12 gap-10 items-end mb-16">
+      <div class="col-span-12 md:col-span-4">
+        <span class="eyebrow reveal">02 / Architecture</span>
+      </div>
+      <div class="col-span-12 md:col-span-8">
+        <h2 class="section-title reveal">A proper <em>layered stack.</em><br/>No frameworks. No magic.</h2>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-12 gap-10 items-start">
+      <!-- Layer list -->
+      <div class="col-span-12 lg:col-span-6 space-y-3">
+        <div class="layer reveal" data-layer="ui">
+          <div class="flex items-start gap-4">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:linear-gradient(135deg,rgba(139,92,246,0.2),rgba(99,102,241,0.2));border:1px solid rgba(139,92,246,0.3);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C4B5FD" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+            </div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="tag">Presentation</span>
+                <span class="font-mono text-[11px] text-[var(--muted)]">ui/</span>
+              </div>
+              <div class="name">UI Layer</div>
+              <div class="desc">Swing GUI, Console CLI and a lightweight embedded WebServer — three entry points, one service.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer reveal" data-layer="service">
+          <div class="flex items-start gap-4">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:linear-gradient(135deg,rgba(56,189,248,0.2),rgba(14,165,233,0.2));border:1px solid rgba(56,189,248,0.3);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7DD3FC" stroke-width="2"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
+            </div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="tag">Business logic</span>
+                <span class="font-mono text-[11px] text-[var(--muted)]">service/InventoryService.java</span>
+              </div>
+              <div class="name">Service Layer</div>
+              <div class="desc">Validation, authentication, SHA-256 hashing, role checks. The only thing the UI knows how to call.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer reveal" data-layer="dao">
+          <div class="flex items-start gap-4">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:linear-gradient(135deg,rgba(52,211,153,0.2),rgba(16,185,129,0.2));border:1px solid rgba(52,211,153,0.3);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6EE7B7" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+            </div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="tag">Data access</span>
+                <span class="font-mono text-[11px] text-[var(--muted)]">dao/InventoryDAOImpl.java</span>
+              </div>
+              <div class="name">DAO Layer</div>
+              <div class="desc">Prepared statements only. Interface/impl split so you can swap MySQL for SQLite without touching the service.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer reveal" data-layer="db">
+          <div class="flex items-start gap-4">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:linear-gradient(135deg,rgba(245,158,11,0.2),rgba(217,119,6,0.2));border:1px solid rgba(245,158,11,0.3);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FCD34D" stroke-width="2"><path d="M4 4h16v4H4zM4 10h16v4H4zM4 16h16v4H4z"/></svg>
+            </div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="tag">Persistence</span>
+                <span class="font-mono text-[11px] text-[var(--muted)]">MySQL 8.x · JDBC driver 8.x</span>
+              </div>
+              <div class="name">Database</div>
+              <div class="desc">4 tables: <span class="font-mono text-[12px] text-[var(--ink)]">products</span>, <span class="font-mono text-[12px] text-[var(--ink)]">suppliers</span>, <span class="font-mono text-[12px] text-[var(--ink)]">users</span>, <span class="font-mono text-[12px] text-[var(--ink)]">audit_log</span>. Properly normalised. No ORM overhead.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual stack -->
+      <div class="col-span-12 lg:col-span-6 reveal">
+        <div class="relative aspect-[4/5] rounded-2xl overflow-hidden" style="background:linear-gradient(180deg,#0C0C12 0%, #08080C 100%); border:1px solid var(--line-2); box-shadow:0 50px 120px -40px rgba(0,0,0,0.8);">
+          <svg viewBox="0 0 600 750" class="absolute inset-0 w-full h-full" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="conngrad" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.2"/>
+                <stop offset="0.5" stop-color="#8B5CF6" stop-opacity="0.8"/>
+                <stop offset="1" stop-color="#38BDF8" stop-opacity="0.2"/>
+              </linearGradient>
+              <radialGradient id="nodeGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.35"/>
+                <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="lblur1" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.3"/>
+                <stop offset="1" stop-color="#8B5CF6" stop-opacity="0.05"/>
+              </linearGradient>
+              <linearGradient id="lblur2" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#38BDF8" stop-opacity="0.3"/>
+                <stop offset="1" stop-color="#38BDF8" stop-opacity="0.05"/>
+              </linearGradient>
+              <linearGradient id="lblur3" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#34D399" stop-opacity="0.3"/>
+                <stop offset="1" stop-color="#34D399" stop-opacity="0.05"/>
+              </linearGradient>
+              <linearGradient id="lblur4" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#F59E0B" stop-opacity="0.3"/>
+                <stop offset="1" stop-color="#F59E0B" stop-opacity="0.05"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Grid -->
+            <g stroke="rgba(255,255,255,0.03)" stroke-width="1">
+              <line x1="0" y1="150" x2="600" y2="150"/>
+              <line x1="0" y1="300" x2="600" y2="300"/>
+              <line x1="0" y1="450" x2="600" y2="450"/>
+              <line x1="0" y1="600" x2="600" y2="600"/>
+              <line x1="150" y1="0" x2="150" y2="750"/>
+              <line x1="300" y1="0" x2="300" y2="750"/>
+              <line x1="450" y1="0" x2="450" y2="750"/>
+            </g>
+
+            <!-- Connections -->
+            <path class="conn anim-dash" d="M300 110 L300 200"/>
+            <path class="conn anim-dash" d="M300 290 L300 380"/>
+            <path class="conn anim-dash" d="M300 470 L300 560"/>
+
+            <!-- UI Layer -->
+            <g id="layer-ui">
+              <rect x="70" y="40" width="460" height="80" rx="16" fill="url(#lblur1)" stroke="rgba(139,92,246,0.4)" stroke-width="1"/>
+              <text x="300" y="72" text-anchor="middle" font-family="Geist Mono,monospace" font-size="10" fill="#C4B5FD" letter-spacing="3">UI LAYER</text>
+              <text x="300" y="100" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="17" font-weight="600" fill="#F6F6F7">Swing · Console · WebServer</text>
+            </g>
+
+            <!-- Service Layer -->
+            <g id="layer-service">
+              <rect x="70" y="200" width="460" height="100" rx="16" fill="url(#lblur2)" stroke="rgba(56,189,248,0.4)" stroke-width="1"/>
+              <text x="300" y="232" text-anchor="middle" font-family="Geist Mono,monospace" font-size="10" fill="#7DD3FC" letter-spacing="3">SERVICE LAYER</text>
+              <text x="300" y="258" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="17" font-weight="600" fill="#F6F6F7">InventoryService</text>
+              <text x="300" y="282" text-anchor="middle" font-family="Geist Mono,monospace" font-size="11" fill="#9CA3AF">validate() · authenticate() · sha256()</text>
+            </g>
+
+            <!-- DAO -->
+            <g id="layer-dao">
+              <rect x="70" y="380" width="460" height="90" rx="16" fill="url(#lblur3)" stroke="rgba(52,211,153,0.4)" stroke-width="1"/>
+              <text x="300" y="412" text-anchor="middle" font-family="Geist Mono,monospace" font-size="10" fill="#6EE7B7" letter-spacing="3">DAO LAYER</text>
+              <text x="300" y="438" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="17" font-weight="600" fill="#F6F6F7">InventoryDAO ← Impl</text>
+              <text x="300" y="458" text-anchor="middle" font-family="Geist Mono,monospace" font-size="11" fill="#9CA3AF">PreparedStatement · ResultSet</text>
+            </g>
+
+            <!-- Database -->
+            <g id="layer-db">
+              <rect x="70" y="560" width="460" height="130" rx="16" fill="url(#lblur4)" stroke="rgba(245,158,11,0.4)" stroke-width="1"/>
+              <text x="300" y="592" text-anchor="middle" font-family="Geist Mono,monospace" font-size="10" fill="#FCD34D" letter-spacing="3">MYSQL · JDBC</text>
+              <text x="300" y="618" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="17" font-weight="600" fill="#F6F6F7">inventory_db</text>
+              <!-- tables -->
+              <g font-family="Geist Mono,monospace" font-size="10" fill="#E5E7EB">
+                <rect x="100" y="635" width="94" height="40" rx="6" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)"/>
+                <text x="147" y="652" text-anchor="middle" fill="#9CA3AF">products</text>
+                <text x="147" y="666" text-anchor="middle" fill="#6B7280" font-size="9">id · name · qty</text>
+
+                <rect x="202" y="635" width="94" height="40" rx="6" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)"/>
+                <text x="249" y="652" text-anchor="middle" fill="#9CA3AF">suppliers</text>
+                <text x="249" y="666" text-anchor="middle" fill="#6B7280" font-size="9">id · name · email</text>
+
+                <rect x="304" y="635" width="94" height="40" rx="6" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)"/>
+                <text x="351" y="652" text-anchor="middle" fill="#9CA3AF">users</text>
+                <text x="351" y="666" text-anchor="middle" fill="#6B7280" font-size="9">id · hash · role</text>
+
+                <rect x="406" y="635" width="94" height="40" rx="6" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)"/>
+                <text x="453" y="652" text-anchor="middle" fill="#9CA3AF">audit_log</text>
+                <text x="453" y="666" text-anchor="middle" fill="#6B7280" font-size="9">ts · who · what</text>
+              </g>
+            </g>
+
+            <!-- Moving dots along connections -->
+            <circle r="4" fill="#A78BFA">
+              <animateMotion dur="3.2s" repeatCount="indefinite" path="M300 110 L300 200"/>
+            </circle>
+            <circle r="4" fill="#7DD3FC">
+              <animateMotion dur="3.2s" repeatCount="indefinite" begin="0.4s" path="M300 290 L300 380"/>
+            </circle>
+            <circle r="4" fill="#6EE7B7">
+              <animateMotion dur="3.2s" repeatCount="indefinite" begin="0.8s" path="M300 470 L300 560"/>
+            </circle>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-line"></div>
+
+<!-- INTERACTIVE DEMO / TERMINAL -->
+<section id="demo" class="relative py-[140px] overflow-hidden">
+  <div class="wrap relative">
+    <div class="grid grid-cols-12 gap-10 items-end mb-14">
+      <div class="col-span-12 md:col-span-4">
+        <span class="eyebrow reveal">03 / Demo</span>
+      </div>
+      <div class="col-span-12 md:col-span-8">
+        <h2 class="section-title reveal">Try it right here. <em>No install.</em></h2>
+        <p class="lede mt-5 max-w-[580px] reveal">A real, working terminal talking to a simulated inventory. Pick a command — watch the database respond.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-12 gap-6">
+      <!-- Command palette -->
+      <div class="col-span-12 md:col-span-4 reveal">
+        <div class="space-y-2.5">
+          <button class="demo-cmd w-full text-left card p-4" data-cmd="list">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[13px]" style="color:#C4B5FD">list products</span>
+              <kbd class="font-mono text-[10px] text-[var(--muted)] px-1.5 py-0.5 rounded border border-[var(--line-2)]">1</kbd>
+            </div>
+            <div class="text-[12.5px] text-[var(--muted)] mt-1">Dump the inventory table</div>
+          </button>
+          <button class="demo-cmd w-full text-left card p-4" data-cmd="low">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[13px]" style="color:#7DD3FC">low-stock</span>
+              <kbd class="font-mono text-[10px] text-[var(--muted)] px-1.5 py-0.5 rounded border border-[var(--line-2)]">2</kbd>
+            </div>
+            <div class="text-[12.5px] text-[var(--muted)] mt-1">Show items below threshold</div>
+          </button>
+          <button class="demo-cmd w-full text-left card p-4" data-cmd="add">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[13px]" style="color:#6EE7B7">add product</span>
+              <kbd class="font-mono text-[10px] text-[var(--muted)] px-1.5 py-0.5 rounded border border-[var(--line-2)]">3</kbd>
+            </div>
+            <div class="text-[12.5px] text-[var(--muted)] mt-1">INSERT with validation</div>
+          </button>
+          <button class="demo-cmd w-full text-left card p-4" data-cmd="auth">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[13px]" style="color:#FCD34D">authenticate</span>
+              <kbd class="font-mono text-[10px] text-[var(--muted)] px-1.5 py-0.5 rounded border border-[var(--line-2)]">4</kbd>
+            </div>
+            <div class="text-[12.5px] text-[var(--muted)] mt-1">SHA-256 password check</div>
+          </button>
+          <button class="demo-cmd w-full text-left card p-4" data-cmd="audit">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[13px]" style="color:#FDA4AF">audit tail</span>
+              <kbd class="font-mono text-[10px] text-[var(--muted)] px-1.5 py-0.5 rounded border border-[var(--line-2)]">5</kbd>
+            </div>
+            <div class="text-[12.5px] text-[var(--muted)] mt-1">Last 10 log rows</div>
+          </button>
+        </div>
+
+        <div class="mt-6 text-[12px] text-[var(--muted)] font-mono">
+          <span style="color:var(--mint)">●</span> jdbc:mysql://localhost:3306/inventory_db
+        </div>
+      </div>
+
+      <!-- Terminal -->
+      <div class="col-span-12 md:col-span-8 reveal">
+        <div class="term">
+          <div class="bar">
+            <span class="dt" style="background:#F43F5E"></span>
+            <span class="dt" style="background:#F59E0B"></span>
+            <span class="dt" style="background:#34D399"></span>
+            <span class="ml-3 text-[11px] text-[var(--muted)] font-mono">stockware@mumbai-west · ~/inventory</span>
+          </div>
+          <div class="body" id="termBody">
+<div class="text-[var(--muted)]"># Welcome. Pick a command on the left, or press 1–5.</div>
+<div class="mt-2"><span style="color:#A78BFA">$ </span><span class="caret"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-line"></div>
+
+<!-- STATS -->
+<section class="relative py-[120px]">
+  <div class="wrap">
+    <div class="grid grid-cols-12 gap-10">
+      <div class="col-span-12 md:col-span-3 reveal">
+        <div class="bignum"><span class="counter" data-t="15">0</span><span style="font-size:0.45em; color:var(--muted); margin-left:4px;">min</span></div>
+        <div class="mt-3 text-[var(--ink-2)]">to install — including MySQL.</div>
+      </div>
+      <div class="col-span-12 md:col-span-3 reveal">
+        <div class="bignum"><span class="counter" data-t="0">0</span></div>
+        <div class="mt-3 text-[var(--ink-2)]">third-party frameworks. Pure Java.</div>
+      </div>
+      <div class="col-span-12 md:col-span-3 reveal">
+        <div class="bignum"><span class="counter" data-t="100">0</span><em class="font-serif" style="color:#A78BFA">%</em></div>
+        <div class="mt-3 text-[var(--ink-2)]">of writes prepared-statement safe.</div>
+      </div>
+      <div class="col-span-12 md:col-span-3 reveal">
+        <div class="bignum">₹<span class="counter" data-t="0">0</span></div>
+        <div class="mt-3 text-[var(--ink-2)]">per month. <span class="font-serif italic" style="color:#A78BFA">Forever.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- FINAL CTA -->
+<section class="relative py-[180px] overflow-hidden">
+  <div class="absolute inset-0 pointer-events-none">
+    <div class="mesh" style="opacity:0.9"></div>
+    <div class="absolute inset-0 grid-bg" style="mask-image:radial-gradient(ellipse 70% 80% at 50% 50%, #000 0%, transparent 80%);"></div>
+  </div>
+  <div class="wrap relative text-center">
+    <span class="eyebrow reveal" style="justify-content:center;display:inline-flex;">Ready when you are</span>
+    <h2 class="display mt-8 reveal" style="font-size:clamp(3rem, 8vw, 7.2rem);">
+      Stop guessing.<br/><em>Start counting.</em>
+    </h2>
+    <p class="lede mt-8 max-w-[520px] mx-auto reveal">A short form, a friendly reply. No sales calls. No pushy demos. Just a proper count of what you actually have.</p>
+    <div class="mt-10 flex justify-center gap-3 reveal">
+      <a href="/login" class="btn btn-primary">Launch the app
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <a href="mailto:hello@stockware.in" class="btn btn-ghost">Email the team</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="pt-20 pb-12 border-t border-[var(--line-2)] relative">
+  <div class="wrap">
+    <div class="grid grid-cols-12 gap-10 mb-16">
+      <div class="col-span-12 md:col-span-5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:linear-gradient(135deg,#8B5CF6,#38BDF8);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>
+          </div>
+          <span class="font-display text-[18px] font-semibold tracking-tight">Stockware</span>
+        </div>
+        <p class="mt-5 text-[var(--ink-2)] max-w-[380px] leading-relaxed">A quiet, local-first inventory platform. Built in Java. Stored in MySQL. Owned by you.</p>
+        <div class="mt-6 flex items-center gap-3">
+          <a href="#" class="w-9 h-9 rounded-full flex items-center justify-center" style="border:1px solid var(--line-2); transition: border-color .3s, background .3s;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2c-3.34.73-4.04-1.6-4.04-1.6-.55-1.4-1.34-1.77-1.34-1.77-1.09-.74.08-.72.08-.72 1.2.08 1.84 1.23 1.84 1.23 1.07 1.83 2.8 1.3 3.49.99.11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.3.47-2.38 1.23-3.22-.13-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.65 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .3"/></svg>
+          </a>
+          <a href="#" class="w-9 h-9 rounded-full flex items-center justify-center" style="border:1px solid var(--line-2); transition: border-color .3s, background .3s;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.6 3.5 12 3.5 12 3.5s-7.6 0-9.4.6A3 3 0 0 0 .5 6.2C0 8 0 12 0 12s0 4 .5 5.8a3 3 0 0 0 2.1 2.1C4.4 20.5 12 20.5 12 20.5s7.6 0 9.4-.6a3 3 0 0 0 2.1-2.1c.5-1.8.5-5.8.5-5.8s0-4-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/></svg>
+          </a>
+          <a href="#" class="w-9 h-9 rounded-full flex items-center justify-center" style="border:1px solid var(--line-2); transition: border-color .3s, background .3s;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM8.3 18.3H5.7V9.8h2.7v8.5zM7 8.7a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11.3 9.6h-2.7v-4.2c0-1-.02-2.3-1.4-2.3-1.4 0-1.6 1.1-1.6 2.2v4.3h-2.7V9.8h2.6v1.2c.37-.7 1.26-1.4 2.6-1.4 2.8 0 3.3 1.8 3.3 4.2v4.6z"/></svg>
+          </a>
+        </div>
+      </div>
+      <div class="col-span-6 md:col-span-2">
+        <div class="eyebrow mb-5" style="color:var(--ink-2);">Product</div>
+        <ul class="space-y-3 text-[14.5px]">
+          <li><a href="#product">Features</a></li>
+          <li><a href="#stack">Architecture</a></li>
+          <li><a href="#demo">Demo</a></li>
+        </ul>
+      </div>
+      <div class="col-span-6 md:col-span-2">
+        <div class="eyebrow mb-5" style="color:var(--ink-2);">Company</div>
+        <ul class="space-y-3 text-[14.5px]">
+          <li><a href="#">About</a></li>
+          <li><a href="#">Changelog</a></li>
+          <li><a href="mailto:hello@stockware.in">Contact</a></li>
+        </ul>
+      </div>
+      <div class="col-span-12 md:col-span-3">
+        <div class="eyebrow mb-5" style="color:var(--ink-2);">Get in touch</div>
+        <a href="mailto:hello@stockware.in" class="font-serif italic text-[22px]" style="background:linear-gradient(135deg,#C4B5FD,#60A5FA); -webkit-background-clip:text; background-clip:text; color:transparent;">hello@stockware.in</a>
+        <p class="text-sm text-[var(--muted)] mt-3 leading-relaxed">Ground floor, C-wing, Andheri East<br/>Mumbai, Maharashtra 400069</p>
+      </div>
+    </div>
+    <div class="rule mb-6"></div>
+    <div class="flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-[var(--muted)]">
+      <div>© 2026 Stockware. Built in Mumbai.</div>
+      <div class="flex items-center gap-6">
+        <a href="#">Privacy</a><a href="#">Terms</a><a href="#">Status</a>
+        <span class="flex items-center gap-2"><span class="inline-block w-1.5 h-1.5 rounded-full" style="background:#34D399; box-shadow:0 0 8px #34D399;"></span>All systems operational</span>
+      </div>
+    </div>
+  </div>
+  <!-- big background wordmark -->
+  <div class="select-none pointer-events-none overflow-hidden mt-16" style="opacity:0.04;">
+    <div class="font-display text-center font-semibold leading-none" style="font-size:clamp(8rem, 22vw, 22rem); letter-spacing:-0.05em; background:linear-gradient(180deg,#fff 0%,transparent 80%);-webkit-background-clip:text;background-clip:text;color:transparent;">STOCKWARE</div>
+  </div>
+</footer>
+
+<script>
+  /* Smooth scroll */
+  const lenis = new Lenis({ duration:1.15, easing:t=>1-Math.pow(1-t,3), smoothWheel:true });
+  function raf(t){ lenis.raf(t); requestAnimationFrame(raf); }
+  requestAnimationFrame(raf);
+  gsap.registerPlugin(ScrollTrigger);
+  lenis.on('scroll', ScrollTrigger.update);
+
+  /* Reveals */
+  gsap.utils.toArray('.reveal').forEach(el=>{
+    gsap.to(el,{ opacity:1, y:0, duration:1, ease:'power3.out',
+      scrollTrigger:{ trigger:el, start:'top 90%', once:true }
+    });
+  });
+
+  /* Counters */
+  gsap.utils.toArray('.counter').forEach(el=>{
+    const target = +el.dataset.t;
+    ScrollTrigger.create({ trigger:el, start:'top 88%', once:true, onEnter(){
+      const o={v:0};
+      gsap.to(o,{v:target,duration:1.8,ease:'power3.out', onUpdate(){ el.textContent=Math.round(o.v); }});
+    }});
+  });
+
+  /* Custom cursor */
+  const dot = document.querySelector('.cursor-dot');
+  const ring = document.querySelector('.cursor-ring');
+  let mx=0,my=0,rx=0,ry=0;
+  window.addEventListener('mousemove', e=>{ mx=e.clientX; my=e.clientY; dot.style.transform=`translate(${mx}px, ${my}px) translate(-50%,-50%)`; });
+  function ringLoop(){ rx += (mx-rx)*0.18; ry += (my-ry)*0.18; ring.style.transform=`translate(${rx}px, ${ry}px) translate(-50%,-50%)`; requestAnimationFrame(ringLoop); }
+  ringLoop();
+  document.querySelectorAll('a, button, .card, .layer, .demo-cmd').forEach(el=>{
+    el.addEventListener('mouseenter', ()=>document.body.classList.add('cursor-hover'));
+    el.addEventListener('mouseleave', ()=>document.body.classList.remove('cursor-hover'));
+  });
+
+  /* Card spotlight */
+  document.querySelectorAll('.card').forEach(card=>{
+    card.addEventListener('mousemove', e=>{
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--x', (e.clientX-r.left)+'px');
+      card.style.setProperty('--y', (e.clientY-r.top)+'px');
+    });
+  });
+
+  /* Hero code tilt */
+  const tilt = document.getElementById('heroCode');
+  if(tilt){
+    const inner = tilt.querySelector('.tilt-inner');
+    tilt.addEventListener('mousemove', e=>{
+      const r = tilt.getBoundingClientRect();
+      const cx = e.clientX - r.left - r.width/2;
+      const cy = e.clientY - r.top - r.height/2;
+      const rx = (cy / r.height) * -8;
+      const ry = (cx / r.width) * 10;
+      inner.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+    });
+    tilt.addEventListener('mouseleave', ()=>{ inner.style.transform='rotateX(0) rotateY(0)'; });
+  }
+
+  /* Nav hide on scroll down, show on up */
+  const nav = document.querySelector('.nav');
+  let lastY = 0;
+  ScrollTrigger.create({
+    start:0, end: 'max',
+    onUpdate: self=>{
+      const y = self.scroll();
+      if(y > 200 && y > lastY) nav.style.transform = 'translateY(-140%)';
+      else nav.style.transform = 'translateY(0)';
+      lastY = y;
+    }
+  });
+
+  /* Interactive terminal */
+  const termBody = document.getElementById('termBody');
+  const prompts = {
+    list: [
+      { p: '$ ', t: 'stockware products list', c:'#A78BFA' },
+      { delay: 400 },
+      { t: '→ jdbc:mysql://localhost:3306/inventory_db', c:'#6B7280' },
+      { t: '→ SELECT * FROM products ORDER BY id;', c:'#6B7280' },
+      { delay: 400 },
+      { t: '┌──────┬─────────────────────┬──────────┬─────┐', c:'#4B5563' },
+      { t: '│ id   │ name                │ price    │ qty │', c:'#E5E7EB' },
+      { t: '├──────┼─────────────────────┼──────────┼─────┤', c:'#4B5563' },
+      { t: '│ 0001 │ USB-C Cable 2m      │ ₹   249  │ 120 │', c:'#E5E7EB' },
+      { t: '│ 0002 │ Wireless Mouse      │ ₹   799  │  85 │', c:'#E5E7EB' },
+      { t: '│ 0003 │ Mechanical Keyboard │ ₹ 2,499  │  40 │', c:'#E5E7EB' },
+      { t: '│ 0004 │ Portable SSD 512 GB │ ₹ 4,299  │  15 │', c:'#E5E7EB' },
+      { t: '│ 0005 │ Webcam 1080p        │ ₹ 1,899  │   3 │', c:'#E5E7EB' },
+      { t: '└──────┴─────────────────────┴──────────┴─────┘', c:'#4B5563' },
+      { t: '5 rows returned · 12 ms', c:'#34D399' }
+    ],
+    low: [
+      { p:'$ ', t:'stockware stock:low --threshold 20', c:'#A78BFA' },
+      { delay:400 },
+      { t:'→ SELECT name, qty FROM products WHERE qty < 20;', c:'#6B7280' },
+      { delay:400 },
+      { t:'⚠  Portable SSD 512 GB · 15 units', c:'#FCD34D' },
+      { t:'⚠  Webcam 1080p · 3 units', c:'#FDA4AF' },
+      { t:'', c:'' },
+      { t:'2 items below threshold. Call TechSource?', c:'#E5E7EB' }
+    ],
+    add: [
+      { p:'$ ', t:'stockware products add', c:'#A78BFA' },
+      { delay:300 },
+      { t:'? name: ', c:'#E5E7EB', inline:'USB Hub 4-port' },
+      { t:'? price: ', c:'#E5E7EB', inline:'-299' },
+      { t:'✗ validation failed: price must be >= 0', c:'#FDA4AF' },
+      { t:'? price: ', c:'#E5E7EB', inline:'899' },
+      { t:'? qty: ', c:'#E5E7EB', inline:'50' },
+      { t:'? supplier_id: ', c:'#E5E7EB', inline:'1' },
+      { delay:400 },
+      { t:'→ PreparedStatement INSERT INTO products', c:'#6B7280' },
+      { t:'✓ committed · audit_log row appended · 8 ms', c:'#34D399' }
+    ],
+    auth: [
+      { p:'$ ', t:'stockware auth --user harish', c:'#A78BFA' },
+      { delay:300 },
+      { t:'? password: ', c:'#E5E7EB', inline:'••••••••' },
+      { delay:350 },
+      { t:'→ SELECT password_hash, role FROM users WHERE username=?', c:'#6B7280' },
+      { t:'→ sha256(input) → e5b7e...c891', c:'#6B7280' },
+      { delay:300 },
+      { t:'✓ match. role=admin · session issued', c:'#34D399' }
+    ],
+    audit: [
+      { p:'$ ', t:'stockware audit:tail -n 6', c:'#A78BFA' },
+      { delay:400 },
+      { t:'14:03:22  +120   USB-C-02     (harish)', c:'#E5E7EB' },
+      { t:'14:22:09   -15   SSD-512      (rahul)', c:'#E5E7EB' },
+      { t:'15:01:44   +40   MK-24        (harish)', c:'#E5E7EB' },
+      { t:'15:48:12  price  WM-11 → 799  (harish)', c:'#E5E7EB' },
+      { t:'16:10:58   -22   WC-10        (rahul)', c:'#E5E7EB' },
+      { t:'16:31:03   role  harish → admin', c:'#E5E7EB' }
+    ]
+  };
+
+  let typing = false;
+  async function runCmd(key){
+    if(typing) return;
+    typing = true;
+    termBody.innerHTML = '';
+    const steps = prompts[key];
+    for(const s of steps){
+      if(s.delay){ await new Promise(r=>setTimeout(r,s.delay)); continue; }
+      const line = document.createElement('div');
+      line.style.whiteSpace = 'pre';
+      line.style.color = s.c || '#D4D4D8';
+      if(s.p){
+        const p = document.createElement('span'); p.textContent = s.p; p.style.color = '#A78BFA';
+        line.appendChild(p);
+      }
+      const txt = document.createElement('span');
+      line.appendChild(txt);
+      termBody.appendChild(line);
+      // Type out
+      for(let i=0;i<s.t.length;i++){
+        txt.textContent = s.t.slice(0,i+1);
+        await new Promise(r=>setTimeout(r, s.p ? 18 : 6));
+      }
+      if(s.inline){
+        const il = document.createElement('span');
+        il.style.color = '#F9A8D4';
+        line.appendChild(il);
+        for(let i=0;i<s.inline.length;i++){
+          il.textContent = s.inline.slice(0,i+1);
+          await new Promise(r=>setTimeout(r,30));
+        }
+      }
+    }
+    const caretLine = document.createElement('div');
+    caretLine.innerHTML = '<span style="color:#A78BFA">$ </span><span class="caret"></span>';
+    termBody.appendChild(caretLine);
+    typing = false;
+  }
+
+  document.querySelectorAll('.demo-cmd').forEach(btn=>{
+    btn.addEventListener('click', ()=> runCmd(btn.dataset.cmd));
+  });
+  window.addEventListener('keydown', e=>{
+    const map = { '1':'list', '2':'low', '3':'add', '4':'auth', '5':'audit' };
+    if(map[e.key]) runCmd(map[e.key]);
+  });
+
+  /* Architecture layer highlight on scroll */
+  gsap.utils.toArray('.layer').forEach((el, i)=>{
+    gsap.from(el, {
+      opacity:0, x:-20, duration:0.8, ease:'power3.out',
+      scrollTrigger:{ trigger: el, start:'top 90%', once:true }
+    });
+  });
+
+  /* Marquee pause on hover */
+  document.querySelectorAll('.marq').forEach(m=>{
+    m.addEventListener('mouseenter', ()=> m.style.animationPlayState='paused');
+    m.addEventListener('mouseleave', ()=> m.style.animationPlayState='running');
+  });
+</script>
+</body>
+</html>

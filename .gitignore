@@ -1,0 +1,24 @@
+# --- Secrets ---
+.env
+*.env.local
+
+# --- Build artifacts ---
+out/
+*.class
+
+# --- IDE ---
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# --- Deps / downloads ---
+lib/*.jar
+node_modules/
+*.tgz
+
+# --- Tooling ---
+.claude/
+
+# --- Logs ---
+*.log

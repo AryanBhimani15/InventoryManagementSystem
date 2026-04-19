@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sign in · Stockware</title>
+<meta name="description" content="Sign in to your Stockware account." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:       #07070A;
+    --bg-2:     #0B0B10;
+    --panel:    #0E0E14;
+    --ink:      #F6F6F7;
+    --ink-2:    #B4B4BD;
+    --muted:    #6C6C78;
+    --line:     rgba(255,255,255,0.07);
+    --line-2:   rgba(255,255,255,0.12);
+    --violet:   #8B5CF6;
+    --sky:      #38BDF8;
+    --mint:     #34D399;
+    --amber:    #F59E0B;
+    --err:      #F43F5E;
+  }
+  *{ box-sizing:border-box; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; margin:0; padding:0; }
+  html,body{ background:var(--bg); color:var(--ink); font-family:'Geist','Inter',system-ui,sans-serif; min-height:100vh; }
+  a{ color:inherit; }
+  ::selection{ background:var(--violet); color:#fff; }
+
+  .font-serif{ font-family:'Instrument Serif',Georgia,serif; font-weight:400; letter-spacing:-0.01em; }
+  .font-display{ font-family:'Space Grotesk',sans-serif; }
+  .font-mono{ font-family:'Geist Mono',ui-monospace,monospace; }
+
+  .shell{ min-height:100vh; display:grid; grid-template-columns:1fr 1fr; position:relative; overflow:hidden; }
+
+  /* Mesh bg */
+  .mesh{
+    position:absolute; inset:-10%; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(50% 50% at 18% 20%, rgba(139,92,246,0.28), transparent 60%),
+      radial-gradient(45% 45% at 82% 82%, rgba(56,189,248,0.18), transparent 60%),
+      radial-gradient(35% 35% at 60% 40%, rgba(52,211,153,0.10), transparent 60%);
+    filter: blur(12px);
+  }
+  .grid-bg{
+    position:absolute; inset:0; pointer-events:none;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, #000 40%, transparent 85%);
+  }
+  .noise::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.5'/></svg>");
+    opacity:0.035; mix-blend-mode:overlay;
+  }
+
+  /* ── LEFT ── */
+  .left{
+    position:relative; padding:44px 48px; display:flex; flex-direction:column; justify-content:space-between;
+    border-right:1px solid var(--line);
+    overflow:hidden;
+    background: linear-gradient(180deg, rgba(12,12,18,0.6) 0%, rgba(7,7,10,0.9) 100%);
+  }
+  .brand{ display:flex; align-items:center; gap:10px; position:relative; z-index:2; }
+  .brand .logo{ width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center; background:#0E0E14; border:1px solid rgba(255,255,255,0.14); }
+  .brand .wm{ font-family:'Space Grotesk',sans-serif; font-size:19px; font-weight:600; letter-spacing:-0.01em; }
+
+  .lead{ max-width:440px; margin-top:10vh; position:relative; z-index:2; }
+  .eyebrow{
+    font-family:'Geist Mono',monospace; font-size:11px; letter-spacing:0.18em; text-transform:uppercase; color:var(--muted);
+    display:inline-flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{
+    content:""; width:6px; height:6px; border-radius:999px;
+    background:linear-gradient(135deg,var(--violet),var(--sky));
+    box-shadow:0 0 14px rgba(139,92,246,0.8);
+  }
+  .lead h1{
+    margin-top:22px;
+    font-family:'Space Grotesk',sans-serif; font-weight:600;
+    font-size:clamp(2.6rem, 4.6vw, 4.2rem); line-height:1.0; letter-spacing:-0.035em;
+    background: linear-gradient(180deg,#FFFFFF 0%, #A8A8B3 120%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .lead h1 em{
+    font-family:'Instrument Serif',Georgia,serif; font-style:italic; font-weight:400;
+    background: linear-gradient(135deg,#C4B5FD,#60A5FA,#34D399);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .lead p{ margin-top:22px; color:var(--ink-2); line-height:1.55; max-width:400px; font-size:15px; }
+
+  .quote{ border-left:1px solid var(--line-2); padding:4px 0 4px 20px; max-width:440px; position:relative; z-index:2; }
+  .quote blockquote{ font-family:'Instrument Serif',Georgia,serif; font-size:20px; line-height:1.4; color:#D4D4D8; font-style:italic; }
+  .quote cite{ display:block; margin-top:14px; font-style:normal; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); font-family:'Geist Mono',monospace; }
+
+  /* Decorative motif */
+  .motif{ position:absolute; right:-120px; top:24%; width:640px; height:640px; pointer-events:none; opacity:0.55; z-index:1; }
+  .motif svg{ width:100%; height:100%; }
+
+  /* ── RIGHT ── */
+  .right{ display:flex; align-items:center; justify-content:center; padding:44px 48px; position:relative; z-index:2; }
+  .form-wrap{ width:100%; max-width:420px; position:relative; }
+
+  .back{ display:inline-flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; text-decoration:none; transition:color .2s; font-family:'Geist Mono',monospace; }
+  .back:hover{ color:var(--ink); }
+  .back svg{ width:14px; height:14px; }
+
+  .title{
+    font-family:'Space Grotesk',sans-serif; font-size:44px; line-height:1.02; letter-spacing:-0.035em; margin-top:22px; font-weight:600;
+    background: linear-gradient(180deg,#FFFFFF 0%, #A8A8B3 120%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .title em{
+    font-family:'Instrument Serif',Georgia,serif; font-style:italic; font-weight:400;
+    background: linear-gradient(135deg,#C4B5FD,#60A5FA,#34D399);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .subtitle{ margin-top:12px; color:var(--muted); font-size:14.5px; }
+
+  form{ margin-top:36px; display:flex; flex-direction:column; gap:18px; }
+  .field label{
+    display:block; font-family:'Geist Mono',monospace; font-size:11px; font-weight:500;
+    letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); margin-bottom:8px;
+  }
+  .field input{
+    width:100%; padding:13px 15px; border:1px solid var(--line-2); border-radius:12px;
+    background:rgba(255,255,255,0.03); color:var(--ink); font-size:14.5px; font-family:inherit;
+    transition:border-color .2s, box-shadow .2s, background .2s;
+  }
+  .field input::placeholder{ color:var(--muted); }
+  .field input:focus{
+    outline:none; border-color:rgba(139,92,246,0.6); background:rgba(255,255,255,0.05);
+    box-shadow:0 0 0 4px rgba(139,92,246,0.1);
+  }
+
+  .row{ display:flex; align-items:center; justify-content:space-between; margin-top:-4px; font-size:13px; color:var(--muted); }
+  .row a{ color:var(--ink-2); text-decoration:none; border-bottom:1px solid var(--line-2); padding-bottom:2px; transition:color .2s, border-color .2s; }
+  .row a:hover{ color:var(--ink); border-color:var(--ink); }
+
+  .cta{
+    margin-top:6px; padding:13px 18px; border-radius:999px;
+    background: linear-gradient(180deg,#fff 0%, #E8E8EC 100%);
+    color:#0A0A0F;
+    border:none; cursor:pointer; font-size:14.5px; font-weight:500; font-family:inherit; letter-spacing:-0.005em;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    transition: transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .3s;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 10px 24px -8px rgba(255,255,255,0.18);
+  }
+  .cta:hover{ transform:translateY(-1px); box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 16px 32px -10px rgba(255,255,255,0.3); }
+  .cta:disabled{ background:#48484F; color:#9A9AA6; cursor:progress; transform:none; box-shadow:none; }
+  .cta svg{ width:14px; height:14px; }
+
+  .sep{ display:flex; align-items:center; gap:12px; color:var(--muted); font-family:'Geist Mono',monospace; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; margin:22px 0 4px; }
+  .sep::before, .sep::after{ content:""; flex:1; height:1px; background:var(--line); }
+
+  .demo{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .demo button{
+    border:1px solid var(--line-2); background:rgba(255,255,255,0.02); padding:14px 14px; border-radius:12px; cursor:pointer;
+    font-family:inherit; font-size:13px; color:var(--ink-2); text-align:left; line-height:1.35;
+    transition:border-color .25s, transform .25s, background .25s;
+    position:relative; overflow:hidden;
+  }
+  .demo button::before{
+    content:""; position:absolute; inset:0; opacity:0; transition:opacity .3s;
+    background: radial-gradient(200px circle at 50% 0%, rgba(139,92,246,0.15), transparent 60%);
+  }
+  .demo button:hover{ border-color:rgba(255,255,255,0.22); transform:translateY(-1px); background:rgba(255,255,255,0.05); }
+  .demo button:hover::before{ opacity:1; }
+  .demo button .k{
+    font-family:'Space Grotesk',sans-serif; font-weight:600; color:#fff; font-size:14.5px; display:block; margin-bottom:3px; letter-spacing:-0.01em;
+  }
+  .demo button[data-u="admin"] .k{ background:linear-gradient(135deg,#C4B5FD,#A78BFA); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .demo button[data-u="worker"] .k{ background:linear-gradient(135deg,#7DD3FC,#38BDF8); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .demo button .s{ font-size:11.5px; color:var(--muted); letter-spacing:0.03em; font-family:'Geist Mono',monospace; }
+
+  .alert{
+    margin-top:4px; padding:12px 14px; border-radius:12px; font-size:13.5px;
+    background:rgba(244,63,94,0.08); color:#FDA4AF; border:1px solid rgba(244,63,94,0.25);
+    display:none; position:relative;
+  }
+  .alert.on{ display:block; }
+
+  .foot{ margin-top:32px; font-size:13px; color:var(--muted); line-height:1.55; font-family:'Geist Mono',monospace; }
+  .foot a{ color:var(--ink-2); text-decoration:none; border-bottom:1px solid var(--line-2); transition:color .2s, border-color .2s; }
+  .foot a:hover{ color:var(--ink); border-color:var(--ink); }
+
+  /* tiny status bar */
+  .status{ position:fixed; bottom:20px; left:50%; transform:translateX(-50%); display:inline-flex; align-items:center; gap:8px;
+    font-family:'Geist Mono',monospace; font-size:11px; color:var(--muted); background:rgba(12,12,18,0.8); border:1px solid var(--line-2); padding:6px 14px; border-radius:999px; backdrop-filter:blur(12px); z-index:60; }
+  .status .dot{ width:6px; height:6px; border-radius:999px; background:var(--mint); box-shadow:0 0 12px var(--mint); animation:pulse 2.2s ease-out infinite; }
+  @keyframes pulse{ 0%{ box-shadow:0 0 0 0 rgba(52,211,153,0.55);} 70%{ box-shadow:0 0 0 10px rgba(52,211,153,0);} 100%{ box-shadow:0 0 0 0 rgba(52,211,153,0);} }
+
+  @media (max-width: 900px){
+    .shell{ grid-template-columns:1fr; }
+    .left{ padding:32px 28px 40px; border-right:0; border-bottom:1px solid var(--line); }
+    .lead{ margin-top:48px; }
+    .right{ padding:32px 28px 60px; }
+    .motif{ display:none; }
+  }
+</style>
+</head>
+<body>
+  <div class="shell noise">
+    <div class="mesh"></div>
+    <div class="grid-bg"></div>
+
+    <!-- LEFT -->
+    <aside class="left">
+      <a class="brand" href="/">
+        <span class="logo">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#E5E7EB" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/><line x1="8" y1="17" x2="15" y2="17"/></svg>
+        </span>
+        <span class="wm">Stockware</span>
+      </a>
+
+      <div class="lead">
+        <span class="eyebrow">Sign in</span>
+        <h1>Back to the <em>shop floor.</em></h1>
+        <p>One login for the people who run the place — shop owners, stockists and the staff who actually open the boxes.</p>
+      </div>
+
+      <div class="quote">
+        <blockquote>"It did what the spreadsheet promised to do — and didn't lose the plot halfway through the month."</blockquote>
+        <cite>— Harish Meher · Meher Traders</cite>
+      </div>
+
+      <div class="motif" aria-hidden="true">
+        <svg viewBox="0 0 640 640" fill="none">
+          <defs>
+            <linearGradient id="g1" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#8B5CF6" stop-opacity=".35"/>
+              <stop offset="1" stop-color="#38BDF8" stop-opacity=".15"/>
+            </linearGradient>
+            <radialGradient id="g2" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#8B5CF6" stop-opacity=".2"/>
+              <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="320" cy="320" r="300" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+          <circle cx="320" cy="320" r="220" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+          <circle cx="320" cy="320" r="140" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+          <circle cx="320" cy="320" r="380" fill="url(#g2)"/>
+          <rect x="220" y="220" width="200" height="200" rx="14" fill="url(#g1)" stroke="rgba(139,92,246,0.4)" stroke-width="1.4"/>
+          <line x1="220" y1="320" x2="420" y2="320" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+          <line x1="320" y1="220" x2="320" y2="420" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+          <!-- orbiting dots -->
+          <circle cx="320" cy="20" r="4" fill="#A78BFA">
+            <animateTransform attributeName="transform" type="rotate" from="0 320 320" to="360 320 320" dur="20s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="20" cy="320" r="3" fill="#7DD3FC">
+            <animateTransform attributeName="transform" type="rotate" from="0 320 320" to="-360 320 320" dur="30s" repeatCount="indefinite"/>
+          </circle>
+        </svg>
+      </div>
+    </aside>
+
+    <!-- RIGHT -->
+    <main class="right">
+      <div class="form-wrap">
+        <a class="back" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+          back to home
+        </a>
+
+        <h2 class="title">Welcome back, <em>friend.</em></h2>
+        <p class="subtitle">Use your Stockware credentials to continue.</p>
+
+        <form id="loginForm" autocomplete="on" novalidate>
+          <div class="field">
+            <label for="u">Username</label>
+            <input id="u" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="e.g. admin" />
+          </div>
+          <div class="field">
+            <label for="p">Password</label>
+            <input id="p" name="password" type="password" autocomplete="current-password" required placeholder="••••••••" />
+          </div>
+
+          <div class="row">
+            <span>Role is resolved automatically.</span>
+            <a href="mailto:hello@stockware.in?subject=Password%20reset">Forgot password?</a>
+          </div>
+
+          <div class="alert" id="err"></div>
+
+          <button class="cta" id="submit" type="submit">
+            Sign in
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </form>
+
+        <div class="sep">Quick demo</div>
+        <div class="demo">
+          <button type="button" data-u="admin" data-p="admin123">
+            <span class="k">Admin</span><span class="s">full access · edit / add / delete</span>
+          </button>
+          <button type="button" data-u="worker" data-p="worker123">
+            <span class="k">Worker</span><span class="s">stock counts only</span>
+          </button>
+        </div>
+
+        <p class="foot">New to Stockware? <a href="mailto:hello@stockware.in">ask your admin</a> to add your account.</p>
+      </div>
+    </main>
+
+    <div class="status"><span class="dot"></span> api · localhost:8080 · ready</div>
+  </div>
+
+<script>
+const form = document.getElementById('loginForm');
+const errBox = document.getElementById('err');
+const btn = document.getElementById('submit');
+
+function showError(msg){
+  errBox.textContent = msg;
+  errBox.classList.add('on');
+}
+function clearError(){
+  errBox.classList.remove('on');
+  errBox.textContent = '';
+}
+
+async function doLogin(username, password){
+  clearError();
+  btn.disabled = true;
+  const original = btn.innerHTML;
+  btn.innerHTML = 'Signing in…';
+
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+
+    const data = await res.json();
+
+    if (res.ok && data.token) {
+      localStorage.setItem('stockware.token', data.token);
+      localStorage.setItem('stockware.user', JSON.stringify(data.user));
+      window.location.href = '/app';
+    } else {
+      showError(data.error || "Invalid login");
+    }
+
+  } catch (e) {
+    showError("Server not running on port 8080");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = original;
+  }
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const u = document.getElementById('u').value.trim();
+  const p = document.getElementById('p').value;
+
+  if (!u || !p) {
+    showError("Enter username and password");
+    return;
+  }
+
+  doLogin(u, p);
+});
+</script>
+</body>
+</html>
